@@ -420,6 +420,8 @@ The local stack keeps its state in these named volumes. The Compose project is
 | `redis-data` | Online feature values | Archive with the stack stopped |
 | `workspace-codex`, `workspace-claude` | Coding-agent settings and sign-ins in the workbench and IDE | Archive with the stack stopped |
 | `langflow-data` | Langflow flows (optional `langflow` profile) | Archive with the stack stopped, if you use Langflow |
+| `openbao-data` | OpenBao storage, with `make -C deploy local-up SECRETS=openbao` only | Archive with the stack stopped, and keep a copy of `.local-state/openbao` in the deploy repository: it holds the key file that opens this data |
+| `openbao-secrets-gateway`, `openbao-secrets-dex`, `openbao-secrets-sandbox-manager`, `openbao-secrets-agent-designer-runner` | Excluded: in-memory files the OpenBao Agent writes again at every start | None |
 | `sso-providers` | Excluded: Dex regenerates it from your settings at every start | None |
 
 PostgreSQL is backed up with `pg_dumpall`, which produces a consistent dump of
@@ -445,7 +447,7 @@ mkdir -p kionga-backup
 bash deploy/scripts/container.sh compose -f deploy/compose.yaml exec -T postgres \
   pg_dumpall -U kionga --clean --if-exists > kionga-backup/postgres.sql
 make -C deploy local-down
-for volume in objectstore-data jupyter-data prefect-data redis-data workspace-codex workspace-claude langflow-data; do
+for volume in objectstore-data jupyter-data prefect-data redis-data workspace-codex workspace-claude langflow-data openbao-data; do
   bash deploy/scripts/container.sh run --rm -v "kionga_$volume:/data:ro" -v "$PWD/kionga-backup:/backup" alpine \
     tar czf "/backup/$volume.tgz" -C /data .
 done
@@ -463,7 +465,7 @@ Restore into a stack whose volumes are empty: a new machine, or after a
 rest of the stack starts, so the gateway's migrations run against your data:
 
 ```bash
-for volume in objectstore-data jupyter-data prefect-data redis-data workspace-codex workspace-claude langflow-data; do
+for volume in objectstore-data jupyter-data prefect-data redis-data workspace-codex workspace-claude langflow-data openbao-data; do
   bash deploy/scripts/container.sh run --rm -v "kionga_$volume:/data" -v "$PWD/kionga-backup:/backup:ro" alpine \
     tar xzf "/backup/$volume.tgz" -C /data
 done
