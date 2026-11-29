@@ -72,7 +72,9 @@ nothing after the storage is lost.
         `kionga-public-openbao-1` is the container Compose creates for the
         `openbao` service of the `kionga-public` project; check the name with
         `docker ps`. The token travels on standard input, not in the command
-        line.
+        line. The snapshot passes through the container's `/tmp`, which holds
+        16 MiB, so this works only while the snapshot is smaller than that.
+        Check the size of each snapshot file.
 
 3. **Store the snapshot** in encrypted backup storage, then delete the local
    copy. Take snapshots on a schedule from a machine that holds a token, and

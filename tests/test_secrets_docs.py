@@ -176,7 +176,10 @@ def test_reference_lists_every_bootstrap_command():
 
 def test_documented_skip_names_exist():
     source = sibling("deploy/helm/prerequisites/install.sh")
-    names = set(re.search(r"cert-manager\|keda\|[a-z|-]+", source).group(0).split("|"))
+    match = re.search(r'case "\$name" in ([a-z|-]+)\) ;;', source)
+    assert match, "the --skip names were not found in install.sh"
+    names = set(match.group(1).split("|"))
+    assert {"openbao", "external-secrets", "reloader"} <= names
     text = KUBERNETES_PAGE.read_text()
     listed = re.search(r"`--skip NAME` leaves out a component you already run \(([^)]*)\)", text.replace("\n    ", " "))
     assert listed, "the --skip list is missing from the Kubernetes page"
@@ -196,7 +199,8 @@ def test_gateway_variables_match_the_keyring():
 # This repository only.
 # --------------------------------------------------------------------------
 
-UNRELEASED = ("KIONGA_KEY_PROVIDER", "rewrap", "openbao-bootstrap.sh", "secretStore.openbao", "SECRETS=openbao")
+UNRELEASED = ("KIONGA_KEY_PROVIDER", "rewrap", "openbao-bootstrap.sh", "secretStore.openbao", "SECRETS=openbao",
+              "bundled OpenBao", "OpenBao is bundled")
 
 
 @pytest.mark.parametrize("page", pages(), ids=lambda p: p.relative_to(DOCS).as_posix())

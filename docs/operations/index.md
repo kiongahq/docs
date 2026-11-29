@@ -51,6 +51,11 @@ cluster administrators or hostile code; see
     Complete the [production readiness checklist](production-operations.md)
     before you admit users.
 
+!!! info "Available in a later release"
+    The bundled OpenBao is not in deploy v0.2.1 or earlier. With that release,
+    you deliver secret files on a single server and use a cloud secret store or
+    your own Secrets on Kubernetes.
+
 On Kubernetes, the Enterprise plan can have Kionga's team install and operate the
 same chart in your cloud; see [Managed operations](managed-operations.md). A
 Kionga-hosted service is on the [roadmap](../roadmap.md).
