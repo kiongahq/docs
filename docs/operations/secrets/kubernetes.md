@@ -108,10 +108,13 @@ The prerequisites script installs, at pinned versions:
     umask 077
     mkdir -p /secure/kionga-seed/gateway /secure/kionga-seed/features \
       /secure/kionga-seed/storage /secure/kionga-seed/tracing
-    # One value per file, with no trailing newline, for example:
-    printf '%s' 'postgresql://kionga:...@db.internal:5432/kionga?sslmode=verify-full' \
-      > /secure/kionga-seed/gateway/DATABASE_URL
+    # One value per file, with no trailing newline. read -s takes the value
+    # without echoing it, and keeps it out of shell history:
+    IFS= read -rs value && printf '%s' "$value" > /secure/kionga-seed/gateway/DATABASE_URL; unset value
     ```
+
+    You can also write each file with an editor. Never type a value into a
+    command line: it stays in your shell history.
 
     The files Kionga needs, under the seed folder:
 

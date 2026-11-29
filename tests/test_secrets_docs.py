@@ -240,6 +240,17 @@ def test_no_statement_that_must_not_be_published(page):
         assert phrase not in text, f"{phrase!r} must not appear in the public documentation"
 
 
+LITERAL_CREDENTIAL = re.compile(r"""(?:printf|echo)[^|>]*['"][a-z]+://[^'"\s]*:[^'"\s]*@""")
+
+
+@pytest.mark.parametrize("page", pages(), ids=lambda p: p.relative_to(DOCS).as_posix())
+def test_secret_pages_never_put_a_credential_on_a_command_line(page):
+    if "openbao" not in page.read_text().lower():
+        return
+    for number, line in enumerate(page.read_text().splitlines(), start=1):
+        assert not LITERAL_CREDENTIAL.search(line), f"line {number} types a credential into a command"
+
+
 def test_hashicorp_vault_is_named_only_to_explain_the_license():
     for page in pages():
         if "HashiCorp Vault" in page.read_text():
