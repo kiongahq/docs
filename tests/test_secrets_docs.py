@@ -110,10 +110,12 @@ def test_single_server_layout_matches_the_installer():
     reference_path = assigned_dict(source, "REFERENCE_KV_PATH")
     rows = {code_names(row[0])[0]: code_names(row[1]) for row in
             table_rows(section(REFERENCE.read_text(), "## Single-server KV layout"))}
+    expected = {}
     for key, path in kv_paths.items():
-        assert key in rows.get(path, []), f"{path}/{key} is missing from the single-server layout"
-    assert reference_path in rows
-    assert set(rows) == {*kv_paths.values(), reference_path}
+        expected.setdefault(path, set()).add(key)
+    assert set(rows) == {*expected, reference_path}
+    for path, keys in expected.items():
+        assert set(rows[path]) == keys, f"kionga/{path}: documented {sorted(rows[path])}, code {sorted(keys)}"
 
 
 def bootstrap_array(source, name):
@@ -126,9 +128,9 @@ def test_kubernetes_layout_names_every_policy_path():
     source = sibling("deploy/scripts/openbao-bootstrap.sh")
     rows = table_rows(section(REFERENCE.read_text(), "## Kubernetes KV layout"))
     documented = {name for row in rows for name in code_names(row[0])}
-    for path in bootstrap_array(source, "platform_paths") + bootstrap_array(source, "workspace_paths"):
-        wanted = path.replace("*", "<name>")
-        assert wanted in documented, f"kionga/{path} is missing from the Kubernetes layout"
+    granted = {path.replace("*", "<name>") for path in
+               bootstrap_array(source, "platform_paths") + bootstrap_array(source, "workspace_paths")}
+    assert documented == granted, f"documented only: {sorted(documented - granted)}, granted only: {sorted(granted - documented)}"
 
 
 def documented_bootstrap_calls():
