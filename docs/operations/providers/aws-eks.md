@@ -1,5 +1,5 @@
 ---
-description: Prepare an Amazon EKS cluster for Kionga (VPC CNI network policy, EBS storage, IRSA for Secrets Manager) and install the Helm chart with the EKS overlay.
+description: Prepare an Amazon EKS cluster for Kionga (VPC CNI network policy, EBS storage, IRSA, and optionally Secrets Manager instead of OpenBao) and install the Helm chart with the EKS overlay.
 ---
 
 # Deploy on Amazon EKS
@@ -22,11 +22,17 @@ uses a different storage provisioner.
   the cluster.
 - The dependencies listed in [Deploy on Kubernetes](../managed-kubernetes.md#before-you-begin),
   for example Amazon RDS for PostgreSQL (TLS with `verify-full`), Redis,
-  S3-compatible storage, Kafka with Kafka REST and your ML engines, with their
-  credentials in AWS Secrets Manager.
+  S3-compatible storage, Kafka with Kafka REST and your ML engines.
+- Secrets in OpenBao, the default, installed with the
+  [Kubernetes prerequisites](../secrets/kubernetes.md), or in AWS Secrets Manager
+  as an [alternative](../secrets/cloud-stores.md).
 - An ingress controller, wildcard DNS and TLS certificates for the console and
   workspace hosts. The overlay sets `ingress.className: nginx`; change it if
   you use another controller.
+
+!!! info "Available in a later release"
+    The bundled OpenBao is not in deploy v0.2.1 or earlier. With that
+    release, use the cloud secret store steps below.
 
 ## Prepare the cluster and install
 
@@ -38,15 +44,19 @@ uses a different storage provisioner.
    provider. This issuer is for workload identity and is separate from the
    identity provider your users sign in with.
 
-3. **Create the secret-reader role.** Create an IAM role that trusts the
-   `kionga-secret-reader` service account in `kionga-system` and allows only
-   `secretsmanager:GetSecretValue` and `secretsmanager:DescribeSecret` on the
-   Kionga secret. Put the role ARN and region into
-   `deploy/helm/secretstore-aws.example.yaml`.
+3. **Set up the secret store.** By default, install and bootstrap OpenBao in
+   the cluster, as in
+   [Install and bootstrap OpenBao on Kubernetes](../secrets/kubernetes.md), and
+   skip the Secrets Manager parts of the next step. To use AWS Secrets Manager
+   instead, create an IAM role that trusts the `kionga-secret-reader` service
+   account in `kionga-system` and allows only `secretsmanager:GetSecretValue`
+   and `secretsmanager:DescribeSecret` on the Kionga secret. Put the role ARN
+   and region into `deploy/helm/secretstore-aws.example.yaml`, and see
+   [Use a cloud secret store](../secrets/cloud-stores.md) for the chart values.
 
 4. **Create the namespace, CRDs and pull Secret**, as in steps 1 and 2 of
-   [Deploy on Kubernetes](../managed-kubernetes.md#install-the-chart). Then apply the
-   secret store:
+   [Deploy on Kubernetes](../managed-kubernetes.md#install-the-chart). With
+   Secrets Manager, also apply the secret store:
 
     ```bash
     aws eks update-kubeconfig --name CLUSTER --region REGION --alias kionga-eks
@@ -126,7 +136,7 @@ status 1.
 | `Preflight failed: kionga-ebs-gp3 uses an unexpected provisioner` | The class `kionga-ebs-gp3` exists with another provisioner | Apply the example class from step 5. A class keeps its provisioner, so replace a class that has another one |
 | `Preflight failed: storage class must allow expansion`, `must delay binding until scheduled` or `must retain volumes` | The class differs from the example in `allowVolumeExpansion`, `volumeBindingMode` (`WaitForFirstConsumer`) or `reclaimPolicy` (`Retain`) | Create the class from the example file with those three settings. A class keeps its binding mode and reclaim policy, so replace a class that differs |
 | `Preflight failed: Command '[...]' returned non-zero exit status` | The cloud CLI or `kubectl` failed, for example because you are not signed in or the cluster name is wrong | Run the command shown in the message by hand and read its error |
-| An ExternalSecret is not `Ready` | The `kionga-secret-reader` role cannot read the Kionga secret in Secrets Manager, or the secret names do not match `externalSecrets.targets` | Check the role ARN and region in `deploy/helm/secretstore-aws.example.yaml`, and the role's `secretsmanager:GetSecretValue` and `secretsmanager:DescribeSecret` permissions |
+| An ExternalSecret is not `Ready` | With OpenBao: OpenBao is sealed or a value is missing. With Secrets Manager: the `kionga-secret-reader` role cannot read the Kionga secret, or the secret names do not match `externalSecrets.targets` | For OpenBao, see [An ExternalSecret is not Ready](../troubleshooting.md#an-externalsecret-is-not-ready). For Secrets Manager, check the role ARN and region in `deploy/helm/secretstore-aws.example.yaml`, and the role's `secretsmanager:GetSecretValue` and `secretsmanager:DescribeSecret` permissions |
 | Pods stay in `ImagePullBackOff` | The `ghcr-pull` Secret is missing from a namespace | See [Troubleshooting](../troubleshooting.md#pods-stay-in-imagepullbackoff-or-errimagepull) |
 
 ## Related pages
@@ -137,4 +147,5 @@ status 1.
 - [EKS VPC CNI network policy](https://docs.aws.amazon.com/eks/latest/userguide/cni-network-policy-configure.html)
 - [IAM roles for service accounts](https://docs.aws.amazon.com/eks/latest/userguide/enable-iam-roles-for-service-accounts.html)
 - [EBS CSI StorageClass](https://docs.aws.amazon.com/eks/latest/userguide/create-storage-class.html)
+- [Secrets management](../secrets/index.md)
 - [External Secrets for AWS](https://external-secrets.io/latest/provider/aws-secrets-manager/)

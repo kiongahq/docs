@@ -54,3 +54,10 @@ sdk kionga.llm.traces
 # Documented as a later-release setting: the blog authoring opt-in is not in a released
 # version yet. Remove this entry when the platform release that adds it ships.
 env KIONGA_BLOG_AUTHORING_ENABLED
+
+# OpenBao KV paths under the kionga/ mount (the secrets pages), not files in a
+# repository. Listed one by one so SDK paths under kionga/ stay checked.
+path kionga/gateway
+path kionga/shared
+path kionga/model-storage
+path kionga/workloads*

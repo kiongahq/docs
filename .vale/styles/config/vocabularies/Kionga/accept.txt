@@ -126,3 +126,7 @@ jittered
 [Ss]ubgraph('s|s)?
 (?i)seccomp
 (?i)apparmor
+Reloader
+ESO('s)?
+Shamir
+(?i)ciphertext

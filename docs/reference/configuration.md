@@ -9,7 +9,9 @@ Kionga services are configured with environment variables. Defaults in this page
 are the values the local stack (`deploy/compose.yaml`) uses. The single-server and
 Kubernetes packages use a non-secret configuration file plus mounted secret files;
 see [Configuration files and secret files](#configuration-files-and-secret-files)
-and [Production readiness](../operations/production-operations.md).
+and [Production readiness](../operations/production-operations.md). The secret
+files come from OpenBao by default; its settings are in the
+[Secrets reference](secrets.md).
 
 !!! danger "Secrets"
     Never commit `.env` or put provider API keys or internal tokens in Compose
@@ -131,7 +133,9 @@ browser session.
 | --- | --- | --- |
 | `KIONGA_ENVIRONMENT` | *(unset)* | `production` turns on startup validation (see below) |
 | `KIONGA_CONFIG_FILE` | *(unset)* | Path to a JSON object of non-secret settings |
-| `KIONGA_CREDENTIAL_KEY` | *(empty)* | Base64-encoded 32-byte key that encrypts stored Hugging Face tokens; required in production |
+| `KIONGA_CREDENTIAL_KEY` | *(empty)* | Base64-encoded 32-byte key that encrypts stored Hugging Face and GitHub tokens; required in production unless `KIONGA_KEY_PROVIDER=openbao` |
+| `KIONGA_KEY_PROVIDER` | `static` | `static` uses `KIONGA_CREDENTIAL_KEY`; `openbao` keeps the key in OpenBao transit, with the `OPENBAO_*` variables in the [Secrets reference](secrets.md#gateway-key-provider-variables). Platform releases after v0.2.2 |
+| `KIONGA_SIGNING_KEY` | *(unset)* | Signs application sign-in tickets and sessions; at least 32 characters in production, and required there with `KIONGA_KEY_PROVIDER=openbao`. Platform releases after v0.2.2 |
 | `KIONGA_TRUSTED_PROXY` | *(unset)* | `true` trusts `X-Forwarded-For` for policy source-IP conditions |
 | `KIONGA_TRUSTED_WORKSPACE_PROXY` | *(unset)* | `true` when a trusted proxy in front of Kionga serves workspaces |
 | `KIONGA_WORKSPACE_BASE_DOMAIN` | *(unset)* | Separate DNS base domain for isolated per-user workspaces (Kubernetes) |
@@ -143,6 +147,10 @@ browser session.
 | `KAFKA_REST_TOKEN` | *(empty)* | Optional bearer token for Kafka REST |
 | `METRICS_PORT` | *(unset)* | Port for a separate metrics listener |
 | `KIONGA_BLOG_MEDIA_BACKEND` | `s3` | Blog image storage; with `s3`, set `KIONGA_BLOG_MEDIA_S3_ENDPOINT`, `KIONGA_BLOG_MEDIA_S3_ACCESS_KEY`, `KIONGA_BLOG_MEDIA_S3_SECRET_KEY`, `KIONGA_BLOG_MEDIA_BUCKET` (`kionga-blog-media`) and optionally `KIONGA_BLOG_MEDIA_S3_REGION` |
+
+!!! info "Available in a later release"
+    `KIONGA_KEY_PROVIDER`, the `OPENBAO_*` variables and `KIONGA_SIGNING_KEY`
+    are not in platform v0.2.2 or earlier.
 
 ### Configuration files and secret files
 
@@ -159,7 +167,8 @@ Each secret variable can instead be read from a file named by `<NAME>_FILE`
 `KAFKA_REST_TOKEN`, `MLFLOW_TOKEN`, `OPENFAAS_PASSWORD`,
 `LANGFUSE_SECRET_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
 `LLM_UPSTREAM_API_KEY`, `KIONGA_JUPYTER_TOKEN`, `KIONGA_IDE_PASSWORD`,
-`TRACE_SINK_TOKEN`, `KIONGA_LOCAL_PASSWORD`, `TRACE_PROXY_KEYS`.
+`TRACE_SINK_TOKEN`, `KIONGA_LOCAL_PASSWORD`, `TRACE_PROXY_KEYS`, and in
+platform releases after v0.2.2 `KIONGA_SIGNING_KEY`.
 
 ### Production validation
 
@@ -174,7 +183,11 @@ With `KIONGA_ENVIRONMENT=production`, the gateway refuses to start unless:
   and contain neither `local` nor `change-me`;
 - with `KIONGA_LOCAL_LOGIN=true`, `KIONGA_LOCAL_PASSWORD` is at least 16
   characters and contains none of `local`, `change-me` or `password`;
-- `KIONGA_CREDENTIAL_KEY` decodes to 32 bytes.
+- `KIONGA_CREDENTIAL_KEY` decodes to 32 bytes;
+- with `KIONGA_KEY_PROVIDER=openbao`, `KIONGA_CREDENTIAL_KEY` may be absent,
+  and instead `OPENBAO_ADDR` is an HTTPS URL, `OPENBAO_TRANSIT_KEY`,
+  `OPENBAO_AUTH_ROLE` and `KIONGA_SIGNING_KEY` are set (platform releases after
+  v0.2.2).
 
 ## Pipeline runner
 
@@ -284,12 +297,14 @@ Supply the values for your deployment:
 
 | Deployment | How |
 | --- | --- |
-| Single server | Put one file per name in `secrets_directory`, and list the names in `secret_references.files` in `deployment.json`. The allowlists are `knowledge_allowlist`, `connection_allowlist`, `feature_allowlist`, `storage_allowlist` and `platform_allowlist` in the same block. The installer refuses names that are not permitted. |
-| Kubernetes | Create the Secret `secretReferences.secretName` with one key per name, and list the names in `secretReferences.names`. The allowlists are `knowledgeAllowlist`, `connectionAllowlist`, `featureAllowlist`, `storageAllowlist` and `platformAllowlist`. |
+| Single server | List the names in `secret_references.files` in `deployment.json`. With the bundled OpenBao, write each value as a field of `secret-references`; otherwise put one file per name in `secrets_directory`. The allowlists are `knowledge_allowlist`, `connection_allowlist`, `feature_allowlist`, `storage_allowlist` and `platform_allowlist` in the same block. The installer refuses names that are not permitted. |
+| Kubernetes | Create the Secret `secretReferences.secretName` with one key per name, and list the names in `secretReferences.names`. External Secrets Operator can create it from the `secret-references` path in OpenBao. The allowlists are `knowledgeAllowlist`, `connectionAllowlist`, `featureAllowlist`, `storageAllowlist` and `platformAllowlist`. |
 | Local | Put `NAME=value` lines in `deploy/config/secrets/gateway.env`, which Git ignores. Set the allowlists in `deploy/.env`. |
 
 `<NAME>_FILE` loads any permitted reference from a file, and setting both `<NAME>` and
 `<NAME>_FILE` stops the gateway. A gateway secret never loads through an allowlist.
+In platform releases after v0.2.2, `OPENBAO_*`, `BAO_*`, `VAULT_*` and
+`KIONGA_KEY_PROVIDER` are refused as references as well, whatever an allowlist says.
 
 To fix a stored record that uses another name, see
 [Migrate a stored reference](../operations/production-operations.md#migrate-a-stored-reference).
@@ -365,7 +380,12 @@ runs functions itself and ignores them; see
 
 ## Compose public overlay
 
-The variables below apply only to the `deploy/compose.public.yaml` overlay. Do
+The variables below apply only to the `deploy/compose.public.yaml` overlay.
+With `KIONGA_SECRETS=openbao` (which `deploy/.env.example` sets), leave
+`DEX_CLIENT_SECRET`, `KIONGA_LOCAL_PASSWORD` and `KIONGA_DESIGNER_RUNNER_TOKEN`
+unset: OpenBao owns them, together with `KIONGA_CREDENTIAL_KEY` and
+`KIONGA_SANDBOX_TOKEN`, and the preflight refuses them here. See
+[OpenBao on Compose and a single server](../operations/secrets/compose-and-single-server.md). Do
 not use this overlay for a production deployment. Use the [public VM](../operations/public-vm.md) or
 [managed Kubernetes](../operations/managed-kubernetes.md) package instead.
 
@@ -373,6 +393,7 @@ not use this overlay for a production deployment. Use the [public VM](../operati
 | --- | --- |
 | `KIONGA_DOMAIN` | DNS name; Caddy provisions TLS for it |
 | `KIONGA_ACME_EMAIL` | Let's Encrypt account email |
+| `KIONGA_SECRETS` | `openbao` takes the secrets OpenBao owns from the bundled OpenBao; `env`, or no line at all, keeps every secret in `.env` |
 | `DEX_ADMIN_EMAIL` / `DEX_ADMIN_PASSWORD_HASH` | Console login (a `bcrypt` hash) |
 | `DEX_CLIENT_SECRET` | Console OAuth client secret |
 | `KIONGA_LOCAL_PASSWORD` | Break-glass local administrator password (required) |

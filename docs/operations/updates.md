@@ -18,11 +18,15 @@ numbers do not establish compatibility.
 - Keep the current image digests, package versions and deployment
   configuration under version control or in a reviewed record. You need them to
   roll back.
-- Have a recent backup of PostgreSQL, object storage and
-  `KIONGA_CREDENTIAL_KEY`. See
+- Have a recent backup of PostgreSQL, object storage,
+  `KIONGA_CREDENTIAL_KEY` and, with OpenBao, a
+  [Raft snapshot](secrets/backup.md). See
   [Backups and recovery](production-operations.md#backups-and-recovery).
 - Have an isolated environment with the same component versions and
   configuration shape as the target installation.
+
+!!! info "Available in a later release"
+    The bundled OpenBao is not in deploy v0.2.1 or earlier.
 
 ## Choose a release
 

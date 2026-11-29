@@ -192,9 +192,13 @@ make -C deploy workspace-pull # fast-forward clean repository checkouts
 Your projects, models, object storage, online features, pipeline history,
 notebooks and workbench settings live in named container volumes
 (`postgres-data`, `objectstore-data`, `jupyter-data`, `prefect-data`,
-`redis-data`, `workspace-codex`, `workspace-claude` and, with Langflow,
-`langflow-data`), so they survive restarts. To back them up, see
+`redis-data`, `workspace-codex`, `workspace-claude`, with Langflow
+`langflow-data`, and with OpenBao `openbao-data`), so they survive restarts. To back them up, see
 [Back up local data](../operations/local.md#back-up-local-data).
+
+!!! info "Available in a later release"
+    The bundled OpenBao and its `openbao-data` volume are not in deploy v0.2.1 or
+    earlier.
 
 Services use `restart: unless-stopped`. Restart behavior after a host or VM
 reboot also depends on the engine and its startup settings. Start the engine,

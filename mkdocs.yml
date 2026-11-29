@@ -158,6 +158,7 @@ nav:
       - Core concepts: concepts/core-concepts.md
       - How Kionga works: concepts/how-it-works.md
       - Self-healing and autoscaling: concepts/self-healing-and-autoscaling.md
+      - Secrets management: concepts/secrets-management.md
       - Open source and licensing: concepts/open-source.md
   - Guides:
       - guides/index.md
@@ -203,6 +204,17 @@ nav:
           - Amazon EKS: operations/providers/aws-eks.md
           - Google GKE: operations/providers/gcp-gke.md
           - Azure AKS: operations/providers/azure-aks.md
+      - Secrets management:
+          - operations/secrets/index.md
+          - OpenBao on Kubernetes: operations/secrets/kubernetes.md
+          - OpenBao on Compose and a single server: operations/secrets/compose-and-single-server.md
+          - Unseal OpenBao: operations/secrets/unseal.md
+          - Seed and rotate secrets: operations/secrets/rotate.md
+          - Back up and restore: operations/secrets/backup.md
+          - Workload secrets: operations/secrets/workload-secrets.md
+          - Credential key in transit: operations/secrets/credential-key.md
+          - Your own OpenBao: operations/secrets/existing-openbao.md
+          - Cloud secret stores: operations/secrets/cloud-stores.md
       - Integrations:
           - External object storage: operations/external-storage.md
           - Log export: operations/log-export.md
@@ -219,6 +231,7 @@ nav:
       - CLI: reference/cli.md
       - Python SDK: reference/python-sdk.md
       - Configuration: reference/configuration.md
+      - Secrets: reference/secrets.md
       - Permissions: reference/rbac.md
       - Services and ports: reference/services.md
       - Service endpoints: reference/service-endpoints.md

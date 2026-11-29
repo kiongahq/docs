@@ -168,6 +168,15 @@ Kionga's full end-to-end smoke test on those hosts.
     Set `KIONGA_AUTO_RECOVER_ENGINE=0` or `KIONGA_AUTO_PRUNE=0` to turn either
     behaviour off.
 
+    The stack generates its secrets into the `.local-state` folder of the
+    deploy repository. To keep the secrets the gateway, Dex and the runners can
+    read as files in the bundled OpenBao instead, run
+    `make -C deploy local-up SECRETS=openbao`; see
+    [OpenBao on Compose and a single server](secrets/compose-and-single-server.md#use-openbao-with-the-local-stack).
+
+    !!! info "Available in a later release"
+        `SECRETS=openbao` is not in deploy v0.2.1 or earlier.
+
     To also rebuild images whose sources changed, run
     `make -C deploy local-build-up`. Image downloads, `apt-get`, and
     `pip install` lines in that terminal are output from Dockerfile steps
@@ -414,6 +423,8 @@ The local stack keeps its state in these named volumes. The Compose project is
 | `redis-data` | Online feature values | Archive with the stack stopped |
 | `workspace-codex`, `workspace-claude` | Coding-agent settings and sign-ins in the workbench and IDE | Archive with the stack stopped |
 | `langflow-data` | Langflow flows (optional `langflow` profile) | Archive with the stack stopped, if you use Langflow |
+| `openbao-data` | OpenBao storage, with `make -C deploy local-up SECRETS=openbao` only | Archive with the stack stopped, and keep a copy of `.local-state/openbao` in the deploy repository: it holds the key file that opens this data |
+| `openbao-secrets-gateway`, `openbao-secrets-dex`, `openbao-secrets-sandbox-manager`, `openbao-secrets-agent-designer-runner` | Excluded: in-memory files the OpenBao Agent writes again at every start | None |
 | `sso-providers` | Excluded: Dex regenerates it from your settings at every start | None |
 
 PostgreSQL is backed up with `pg_dumpall`, which produces a consistent dump of
@@ -439,7 +450,7 @@ mkdir -p kionga-backup
 bash deploy/scripts/container.sh compose -f deploy/compose.yaml exec -T postgres \
   pg_dumpall -U kionga --clean --if-exists > kionga-backup/postgres.sql
 make -C deploy local-down
-for volume in objectstore-data jupyter-data prefect-data redis-data workspace-codex workspace-claude langflow-data; do
+for volume in objectstore-data jupyter-data prefect-data redis-data workspace-codex workspace-claude langflow-data openbao-data; do
   bash deploy/scripts/container.sh run --rm -v "kionga_$volume:/data:ro" -v "$PWD/kionga-backup:/backup" alpine \
     tar czf "/backup/$volume.tgz" -C /data .
 done
@@ -457,7 +468,7 @@ Restore into a stack whose volumes are empty: a new machine, or after a
 rest of the stack starts, so the gateway's migrations run against your data:
 
 ```bash
-for volume in objectstore-data jupyter-data prefect-data redis-data workspace-codex workspace-claude langflow-data; do
+for volume in objectstore-data jupyter-data prefect-data redis-data workspace-codex workspace-claude langflow-data openbao-data; do
   bash deploy/scripts/container.sh run --rm -v "kionga_$volume:/data" -v "$PWD/kionga-backup:/backup:ro" alpine \
     tar xzf "/backup/$volume.tgz" -C /data
 done

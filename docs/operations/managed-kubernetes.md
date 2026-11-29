@@ -1,6 +1,6 @@
 ---
 icon: material/kubernetes
-description: Install Kionga on a managed Kubernetes cluster with the Helm chart, external dependencies, private images and secrets from your secret manager.
+description: Install Kionga on a managed Kubernetes cluster with the Helm chart, external dependencies, private images and secrets from OpenBao or a cloud secret store.
 ---
 
 # Deploy on Kubernetes
@@ -40,9 +40,12 @@ For provider-specific steps, see [Amazon EKS](providers/aws-eks.md),
   controller.
 - An encrypted StorageClass that allows volume expansion, and tested volume
   snapshots.
-- For the supplied secret-manager integration:
-  [External Secrets Operator](https://external-secrets.io/) with the
-  `external-secrets.io/v1` API, installed separately.
+- For secrets: OpenBao, [External Secrets Operator](https://external-secrets.io/)
+  with the `external-secrets.io/v1` API, and Reloader.
+  `deploy/helm/prerequisites/install.sh` installs all three; see
+  [Install and bootstrap OpenBao on Kubernetes](secrets/kubernetes.md). A cloud
+  secret store can replace OpenBao; see
+  [Use a cloud secret store](secrets/cloud-stores.md).
 - For `monitoring.enabled`: the Prometheus Operator and kube-state-metrics.
 - For applications, functions, request-based autoscaling and model endpoints:
   cert-manager, KEDA with its HTTP add-on, KServe and wildcard DNS. See
@@ -86,13 +89,21 @@ drivers, GPU node pools or cloud IAM.
 
 **Secrets**
 
-Store these in your secret manager, never in Helm values or command arguments:
+Store these in OpenBao, the default secret store, or in your cloud secret
+store, never in Helm values or command arguments. External Secrets Operator
+creates the Kubernetes Secrets from them:
 
-| Kubernetes Secret | Keys |
-| --- | --- |
-| `kionga-gateway` | `DATABASE_URL`, `OIDC_CLIENT_SECRET`, `KIONGA_INTERNAL_TOKEN`, `KIONGA_CREDENTIAL_KEY` |
-| `kionga-features` | `REDIS_URL`, `KIONGA_INTERNAL_TOKEN` |
-| `kionga-storage` | `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `KIONGA_INTERNAL_TOKEN` |
+| Kubernetes Secret | Keys | OpenBao paths in the example values |
+| --- | --- | --- |
+| `kionga-gateway` | `DATABASE_URL`, `OIDC_CLIENT_SECRET`, `KIONGA_INTERNAL_TOKEN`, `KIONGA_CREDENTIAL_KEY` | `gateway`, and `shared` for the internal token |
+| `kionga-features` | `REDIS_URL`, `KIONGA_INTERNAL_TOKEN` | `features`, `shared` |
+| `kionga-storage` | `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `KIONGA_INTERNAL_TOKEN` | `storage`, `shared` |
+| `kionga-tracing` | `TRACE_PROXY_KEYS` | `tracing` |
+
+!!! info "Available in a later release"
+    OpenBao as the default store, with `secretStore.openbao` in the chart and
+    the OpenBao steps of `install.sh`, is not in deploy v0.2.1 or earlier. With
+    deploy v0.2.1, use a cloud secret store or create the Secrets yourself.
 
 `DATABASE_URL` must use `sslmode=verify-full`. `OIDC_CLIENT_SECRET` and
 `KIONGA_INTERNAL_TOKEN` need at least 24 characters. `KIONGA_CREDENTIAL_KEY`
@@ -139,18 +150,17 @@ credentials.
     the same `kubernetes.io/dockerconfigjson` Secret in both namespaces that way
     instead.
 
-3. **Connect the secret manager.** Edit the store example for your provider
-   (`deploy/helm/secretstore-aws.example.yaml`,
-   `deploy/helm/secretstore-gcp.example.yaml` or
-   `deploy/helm/secretstore-azure.example.yaml`): replace the account,
-   project, region and identity placeholders, then apply it. Each example
-   creates the `kionga-secret-reader` service account and a
-   `SecretStore` named `kionga-store`. Grant that identity read access to the
-   Kionga secret only; the examples do not create cloud IAM bindings. Your
-   provider guide lists the identity setup.
+3. **Set up the secret store.** By default, install, bootstrap and seed
+   OpenBao as in steps 1 to 4 and 6 of
+   [Install and bootstrap OpenBao on Kubernetes](secrets/kubernetes.md#install-and-bootstrap).
+   You end with the platform secrets in OpenBao and a values overlay that holds
+   its CA certificate, `/secure/openbao-ca.yaml`.
 
-    Without External Secrets, create the three Secrets in the table above
-    yourself, with one key per value.
+    To use AWS Secrets Manager, Google Secret Manager or Azure Key Vault
+    instead, follow [Use a cloud secret store](secrets/cloud-stores.md).
+
+    Without External Secrets, create the Secrets in the table above yourself,
+    with one key per value.
 
 4. **Write the values overlay.** Copy `deploy/helm/production.example.yaml` to
    a protected location such as `/secure/production.yaml` and replace every
@@ -171,8 +181,10 @@ credentials.
       (`https://<console-host>/auth/callback`) and the engine and storage
       addresses. The example's internal URLs assume release `kionga` in
       namespace `kionga-system`.
-    - `externalSecrets.targets`: map each Secret key to the property in your
-      secret manager.
+    - `secretStore.openbao` and `externalSecrets`: the example reads every
+      Secret from OpenBao, with `externalSecrets.targets` mapping each key to
+      a path and field. For a cloud store, turn `secretStore.openbao.enabled`
+      off and map the keys to your cloud secrets.
     - `networkPolicy.externalEgress`: explicit destinations and ports for the
       Kubernetes API server, PostgreSQL, Redis, the identity provider, Kafka
       REST, object storage and engines. Replace the example CIDR. With an empty
@@ -212,8 +224,9 @@ credentials.
     The script lints and renders the chart, then checks that the namespace,
     the Kionga custom resource definitions and, when your values need them,
     the External Secrets and Prometheus Operator definitions exist. It prints
-    `Inputs rendered and cluster prerequisites checked.` To layer a provider
-    overlay, add it after the base file; later files take precedence.
+    `Inputs rendered and cluster prerequisites checked.` To layer an overlay,
+    such as `/secure/openbao-ca.yaml` or a provider overlay, add it after the
+    base file; later files take precedence.
 
 6. **Install.**
 
@@ -221,9 +234,11 @@ credentials.
     bash deploy/scripts/deploy-kubernetes.sh CONTEXT kionga-system /secure/production.yaml --apply
     ```
 
-    The script runs `helm upgrade --install` with `--atomic --wait` and a
-    15-minute timeout, then waits for the gateway rollout. If the install
-    fails, Helm rolls it back.
+    Add the same overlays as in step 5. The script runs
+    `helm upgrade --install` with `--atomic --wait` and a 15-minute timeout,
+    then waits for the gateway rollout. If the install fails, Helm rolls it
+    back. With external secrets on, the chart first checks that the
+    SecretStore is ready; a sealed OpenBao stops the install there.
 
 ## Verify
 
@@ -317,8 +332,11 @@ again. Promote the same digests through staging first. Gateway replicas apply
 database migrations one at a time under a PostgreSQL lock; check migration
 compatibility before you upgrade.
 
-**Rotate secrets.** Kionga reads secret files at startup. After the secret
-manager syncs a new value, restart the components that use it:
+**Rotate secrets.** Kionga reads secret files at startup. Write the new value
+into the store; External Secrets Operator updates the Secret within
+`externalSecrets.refreshInterval`, and Reloader rolls the Deployments that mount
+it. See [Seed and rotate secrets](secrets/rotate.md). Without Reloader, restart
+the components that use the Secret:
 
 ```bash
 kubectl --context CONTEXT -n kionga-system rollout restart deployment/kionga-gateway
@@ -360,7 +378,8 @@ The full catalog is in [Troubleshooting](troubleshooting.md#kubernetes).
 | `helm upgrade --install` fails and Helm rolls the release back | `--atomic --wait` with a 15-minute timeout: a pod did not become ready in time, or a hook failed | Read the events and pod logs in the release namespace, fix the cause and run step 6 again |
 | Pods stay in `ImagePullBackOff` or `ErrImagePull` | The pull Secret is missing from the release namespace, the workload namespace or `imagePullSecrets` | Create `ghcr-pull` in both namespaces, as in step 2, and set `imagePullSecrets` |
 | Gateway pods are not ready | The gateway reports ready only when it can reach PostgreSQL, and the network policy denies external traffic that `networkPolicy.externalEgress` does not allow | Read the gateway log, check the ExternalSecrets and add the database address and port to `networkPolicy.externalEgress` |
-| The verifier prints `Acceptance failed: ExternalSecret <name> is not ready` | The secret manager integration does not sync | Check the store you applied in step 3 and the identity's read access |
+| The verifier prints `Acceptance failed: ExternalSecret <name> is not ready` | External Secrets Operator cannot read the value: OpenBao is sealed, or the store's identity cannot read it | See [An ExternalSecret is not Ready](troubleshooting.md#an-externalsecret-is-not-ready) |
+| `preflight: SecretStore kionga-store in kionga-system is not Ready` | OpenBao is sealed, or the store cannot log in | See [Unseal OpenBao](secrets/unseal.md) and [The chart preflight refuses the SecretStore](troubleshooting.md#the-chart-preflight-refuses-the-secretstore) |
 | The verifier prints `Acceptance failed: <component> replicas are not ready` or `fewer than three ready nodes` | A component has fewer ready replicas than desired, or the cluster has fewer than three Ready nodes | Read the pod events, and add capacity |
 | The verifier prints `Acceptance failed: ... ingress has no TLS` or `TLS Secret <name> is incomplete` | The ingress or its certificate Secret has no `tls.crt` and `tls.key` | Create or issue the certificate Secret named in `ingress.tlsSecretName` and the workspace ingress |
 
@@ -368,6 +387,8 @@ The full catalog is in [Troubleshooting](troubleshooting.md#kubernetes).
 
 - [Kubernetes prerequisites](kubernetes-prerequisites.md): applications,
   functions and model endpoints.
+- [Secrets management](secrets/index.md): OpenBao, unsealing, rotation and
+  backups.
 - [Deploy applications](../guides/applications.md)
 - [Managed operations](managed-operations.md): let Kionga's team run the
   install for you (Enterprise plan).

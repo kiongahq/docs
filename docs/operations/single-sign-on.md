@@ -237,9 +237,10 @@ and `/api/v1/me` reports `connector` and the latest `access_request` status.
 - Turn the demo account off (`KIONGA_SSO_DEMO=false`; the public overlay does).
 - Use TLS to the directory (`ldaps`, port 636) and a least-privilege bind account.
 - Keep secrets (`OIDC_CLIENT_SECRET`, bind passwords, connector client secrets) in
-  your secret manager and pass them to Dex as environment variables.
+  OpenBao or your secret manager and pass them to Dex as environment variables
+  or files. See [Secrets management](secrets/index.md).
 - Decide whether local break-glass login stays on. If it does, use a long random
-  `KIONGA_LOCAL_PASSWORD`, keep it in a vault, and deliver it as a file with
+  `KIONGA_LOCAL_PASSWORD`, keep it in OpenBao or your secret manager, and deliver it as a file with
   `KIONGA_LOCAL_PASSWORD_FILE` like the other secrets. With
   `KIONGA_ENVIRONMENT=production` the gateway refuses to start when that password
   is shorter than 16 characters or contains `local`, `change-me`, or `password`.

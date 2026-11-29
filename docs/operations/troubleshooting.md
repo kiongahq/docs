@@ -7,7 +7,8 @@ description: Symptoms, causes and fixes for common problems with the local stack
 
 Find the symptom you see, then follow the fix. Entries are grouped by
 deployment: [local stack](#local-stack), [single server](#single-server) and
-[Kubernetes](#kubernetes).
+[Kubernetes](#kubernetes). Problems with OpenBao and secret delivery are in
+[Secrets and OpenBao](#secrets-and-openbao).
 
 ## Before you begin
 
@@ -370,8 +371,15 @@ Then look up the gateway message below. The installer does not roll back data.
 | `KIONGA_CONFIG_FILE must be a JSON object of string values` | Quote every value, including `true`, `false` and numbers |
 | `set only one of <NAME> and <NAME>_FILE` | Remove the environment variable or the file reference |
 | `<NAME>_FILE is empty` | Write the value into the file |
+| `KIONGA_KEY_PROVIDER must be static or openbao` | Set `static` (the default) or `openbao` |
+| `production KIONGA_KEY_PROVIDER=openbao requires <NAME>` | Set `OPENBAO_ADDR`, `OPENBAO_TRANSIT_KEY` and `OPENBAO_AUTH_ROLE`; the chart does this with `secretStore.openbao.transit.enabled` |
+| `production KIONGA_KEY_PROVIDER=openbao requires KIONGA_SIGNING_KEY: ...` | Deliver `KIONGA_SIGNING_KEY`; see [Keep the credential key in OpenBao transit](secrets/credential-key.md) |
+| `production KIONGA_SIGNING_KEY must be at least 32 characters and not a development default` | Generate a new one with `--rotate gateway/KIONGA_SIGNING_KEY=base64:32` |
 
 The same messages apply to the gateway on Kubernetes.
+
+The key provider messages come from a later platform release; platform v0.2.2
+and earlier do not have `KIONGA_KEY_PROVIDER`.
 
 ## Kubernetes
 
@@ -397,8 +405,9 @@ installs: the namespace, the Kionga CRDs and, when your values use them, the
 External Secrets and Prometheus Operator CRDs.
 
 **Fix.** Create the namespace and apply `deploy/config/crd/` with a
-cluster-administrator identity, and install External Secrets Operator or the
-Prometheus Operator if your values need them. Then run the script again.
+cluster-administrator identity, and install External Secrets Operator (with
+`deploy/helm/prerequisites/install.sh`) or the Prometheus Operator if your
+values need them. Then run the script again.
 
 ### Pods stay in `ImagePullBackOff` or `ErrImagePull`
 
@@ -469,6 +478,118 @@ mount.
 **Fix.** Add the chart's `storageClass` to the allowlist, or remove the
 allowlist; see [Tenant storage on Kubernetes](external-storage.md#tenant-storage-on-kubernetes).
 
+## Secrets and OpenBao
+
+!!! info "Available in a later release"
+    The bundled OpenBao and the messages below are not in deploy v0.2.1 or
+    earlier. Transit messages need a platform release after v0.2.2.
+
+### OpenBao is sealed
+
+**Cause.** OpenBao starts sealed after every restart of a server, a pod, a
+container or the host. On Kubernetes the SecretStore then is not ready and
+`helm install` or `helm upgrade` stops at the preflight. On a single server
+`public-up.sh` stops with `OpenBao is not ready (...)`. With transit, a gateway
+pod that restarts does not start.
+
+**Fix.** Check which servers are sealed, then unseal them with the key file:
+
+```bash
+bash deploy/scripts/openbao-bootstrap.sh status --kube-context CONTEXT
+bash deploy/scripts/openbao-bootstrap.sh unseal --kube-context CONTEXT --key-file /secure/kionga-openbao-init.json
+```
+
+On a single server use `--compose kionga-public` instead of `--kube-context`,
+then run `public-up.sh` again. See [Unseal OpenBao](secrets/unseal.md), which
+also covers auto-unseal.
+
+### An ExternalSecret is not `Ready`
+
+**Cause.** External Secrets Operator could not read a value: OpenBao is sealed
+or unreachable, the store's role cannot read the path, or the path or field in
+`externalSecrets.targets` does not exist in OpenBao.
+
+**Fix.** Read the store's and the ExternalSecret's conditions and events:
+
+```bash
+kubectl --context CONTEXT -n kionga-system describe secretstore kionga-store
+kubectl --context CONTEXT -n kionga-system describe externalsecret <name>
+```
+
+Unseal OpenBao if it is sealed. Write a missing value with
+`openbao-bootstrap.sh seed`. Keep platform values on the paths the platform role
+reads and workload values under `kionga/workloads/`; see
+[Roles and policies](../reference/secrets.md#roles-and-policies). Never print a
+Secret's values while you diagnose this.
+
+### The chart preflight refuses the SecretStore
+
+**Cause.** With `externalSecrets.enabled`, a live install checks the store
+before it changes anything:
+
+| Message | Fix |
+| --- | --- |
+| `preflight: SecretStore kionga-store in kionga-system is not Ready (<reason>: <message>). If OpenBao is sealed, run scripts/openbao-bootstrap.sh unseal --key-file PATH; ...` | Unseal OpenBao, or fix the cause in the message. Set `preflight.allowUnreadySecretStore=true` only for an upgrade that itself repairs the chart's own OpenBao store |
+| `preflight: externalSecrets names SecretStore kionga-store, which does not exist in kionga-system` | Turn on `secretStore.openbao.enabled`, or apply a store yourself; see [Use a cloud secret store](secrets/cloud-stores.md) |
+| `preflight: secretStore.openbao.enabled needs external-secrets.io/v1/SecretStore, which this cluster does not serve` | Install External Secrets Operator with `deploy/helm/prerequisites/install.sh` |
+| `secretStore.openbao renders a namespaced SecretStore: set externalSecrets.storeKind to SecretStore` | Set `externalSecrets.storeKind: SecretStore` |
+| `secretStore.openbao.server must be an https:// URL` | Use the `https://` address of OpenBao |
+
+### A start is refused because a secret is set twice
+
+**Cause.** On Compose and a single server, a secret OpenBao owns must have no
+second source. The message names the variable, never its value:
+
+- Local stack: `<NAME> is set in the shell or .env, but with --secrets openbao it comes from OpenBao`.
+- Legacy overlay: `public preflight: <NAME> is set, but with the secrets profile it comes from OpenBao`.
+
+**Fix.** Remove the variable from `deploy/.env` and the shell. To keep its value,
+write it into OpenBao first with `openbao-bootstrap.sh seed --from-dir`. To keep
+secrets in `.env` instead, use `--secrets local` for the local stack or
+`KIONGA_SECRETS=env` for the legacy overlay.
+
+### OpenBao Agent is unhealthy
+
+**Cause.** The `openbao-agent` service reports healthy only once it has written
+every secret file. A value is missing in OpenBao, OpenBao is sealed, or the
+Agent's login failed. An Agent that stops after a failed login usually has a
+`secret-id` OpenBao no longer knows.
+
+**Fix.** Read the Agent's log, which names the path it cannot read:
+
+```bash
+docker compose -p kionga-public logs openbao-agent
+```
+
+For the local stack, use the project `kionga`. Write the missing value with
+`seed`, or unseal OpenBao. For a failed login, run `openbao-bootstrap.sh approle`
+again with the same `--agent-path` list: it replaces a `secret-id` OpenBao no
+longer knows. On a single server, run it as the user that runs `vm/up.py`; the
+installer explains when the AppRole files belong to another user. See
+[OpenBao on Compose and a single server](secrets/compose-and-single-server.md#troubleshooting).
+
+### The gateway cannot reach OpenBao transit
+
+**Cause.** With `KIONGA_KEY_PROVIDER=openbao`, the gateway checks OpenBao at
+startup and refuses to start when it fails, with a log line that starts with
+`credential keyring:`. The rest names the cause:
+
+| Log line contains | Cause |
+| --- | --- |
+| `openbao login failed: OpenBao could not be reached` or `timed out` | OpenBao is down or sealed, or a network policy blocks port 8200 |
+| `openbao login failed: HTTP 403: ...` | The role does not accept the gateway's service account: another release name or namespace, or the role was not configured |
+| `cannot read OPENBAO_CACERT_FILE` or a certificate error | `secretStore.openbao.caBundle` is missing or not the CA that signed OpenBao's certificate |
+| `openbao transit key "<name>" ignores the derivation context` | The transit key was not created with `derived=true` |
+
+After startup, users see `Credential encryption is temporarily unavailable.
+Please retry` while OpenBao does not answer.
+
+**Fix.** Unseal OpenBao and check its address in
+`secretStore.openbao.transit.address` (the active server). For an OpenBao
+outside the cluster, list it in `secretStore.openbao.gatewayEgress.to`. Run
+`openbao-bootstrap.sh configure` again to restore the gateway role. See
+[Keep the credential key in OpenBao transit](secrets/credential-key.md).
+
 ## Verify
 
 After you apply a fix, confirm that the deployment is healthy.
@@ -511,5 +632,6 @@ After you apply a fix, confirm that the deployment is healthy.
 - [Deploy on Kubernetes](managed-kubernetes.md)
 - [Production readiness](production-operations.md)
 - [Updates and rollback](updates.md)
+- [Secrets management](secrets/index.md)
 - [Sandboxes and gVisor](sandboxes.md#troubleshooting)
 - [Service endpoints](../reference/service-endpoints.md)
