@@ -20,7 +20,7 @@ You need each add-on only for the features you turn on:
 | Agents scaled on requests | KEDA with the HTTP add-on. CPU scaling needs only metrics-server. |
 | Model endpoints | KServe in RawDeployment mode, an S3-compatible object store |
 | Pipelines | Nothing extra. Kubernetes runs them as Jobs. |
-| Platform secrets from OpenBao (the default) | OpenBao, External Secrets Operator and Reloader. `deploy/helm/prerequisites/install.sh` installs them; see [Install and bootstrap OpenBao on Kubernetes](secrets/kubernetes.md). |
+| Platform secrets from OpenBao (the default) | OpenBao, External Secrets Operator and Reloader. `deploy/helm/prerequisites/install.sh` installs them; see [Install and bootstrap OpenBao on Kubernetes](secrets/kubernetes.md). Not in deploy v0.2.1 or earlier. |
 
 !!! info "Available in a later release"
     The chart in deploy v0.2.0 doesn't yet install Kionga's resource definitions
@@ -30,6 +30,10 @@ You need each add-on only for the features you turn on:
     script that installs the add-ons at pinned versions. Until then, install the
     add-ons yourself, apply the resource definitions from the platform
     release, and set the variables named on each page.
+
+!!! info "Available in a later release"
+    The OpenBao, External Secrets Operator and Reloader steps of `install.sh`
+    are not in deploy v0.2.1 or earlier.
 
 ## Before you begin
 

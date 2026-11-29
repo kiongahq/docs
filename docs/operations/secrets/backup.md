@@ -85,15 +85,29 @@ nothing after the storage is lost.
 A restore replaces everything in OpenBao with the snapshot's contents. Secrets
 written after the snapshot are lost, so write them again afterwards.
 
-1. **Restore into the active server.** On Kubernetes, open the port forward as
-   in step 1 above, then:
+1. **Restore into the active server.**
 
-    ```bash
-    bao operator raft snapshot restore kionga-openbao-20261129.snap
-    ```
+    === "Kubernetes"
 
-    The restore must reach the active server directly; the `openbao-active`
-    Service makes sure of that.
+        Open the port forward as in step 1 above, then:
+
+        ```bash
+        bao operator raft snapshot restore kionga-openbao-20261129.snap
+        ```
+
+        The restore must reach the active server directly; the
+        `openbao-active` Service makes sure of that.
+
+    === "Single server"
+
+        Send the token, then the snapshot, on standard input:
+
+        ```bash
+        { printf '%s\n' "$BAO_TOKEN"; cat kionga-openbao-20261129.snap; } | docker exec -i kionga-public-openbao-1 sh -c \
+          'IFS= read -r BAO_TOKEN; export BAO_TOKEN; cat > /tmp/kionga.snap && bao operator raft snapshot restore /tmp/kionga.snap; rm -f /tmp/kionga.snap'
+        ```
+
+        The same 16 MiB `/tmp` limit applies.
 
 2. **Unseal** with the key file of the OpenBao that took the snapshot, if
    OpenBao asks for it. See [Unseal OpenBao](unseal.md).
