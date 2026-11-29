@@ -1,0 +1,220 @@
+"""The secrets management pages stay true to the deploy and platform code.
+
+The pages under docs/operations/secrets, the secrets concept and the secrets
+reference describe OpenBao as Kionga bundles it. These tests hold them to the
+code they describe:
+
+- the pinned versions match deploy/helm/prerequisites/versions.env;
+- the Compose KV layout matches COMPOSE_SECRETS in deploy/scripts/openbao_agent.py,
+  and the single-server layout matches KV_PATHS in deploy/vm/up.py;
+- the Kubernetes layout names every path the bootstrap's policies grant;
+- every documented openbao-bootstrap.sh command and option, and every
+  install.sh --skip name, exists in the scripts;
+- the gateway key provider variables match platform's keyring;
+- features that are not in a release yet are marked as such on every page that
+  uses them, and statements that must never be published do not appear.
+
+The comparisons with code read the sibling checkouts (KIONGA_SRC, as in CI) and
+skip when they are absent; the last two need nothing but this repository."""
+
+import ast
+import os
+import re
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+DOCS = REPO / "docs"
+REFERENCE = DOCS / "reference" / "secrets.md"
+KUBERNETES_PAGE = DOCS / "operations" / "secrets" / "kubernetes.md"
+LATER = '!!! info "Available in a later release"'
+
+
+def sibling(relative):
+    root = os.environ.get("KIONGA_SRC")
+    path = (Path(root) if root else REPO.parent) / relative
+    if not path.is_file():
+        pytest.skip(f"{relative} not found; set KIONGA_SRC to the sibling checkouts")
+    return path.read_text()
+
+
+def section(text, heading):
+    """The Markdown section that starts with `heading`, up to the next heading of that level."""
+    level = heading.split(" ", 1)[0]
+    start = text.index(heading + "\n")
+    rest = text[start + len(heading):]
+    end = re.search(rf"^{level} ", rest, re.M)
+    return rest[: end.start()] if end else rest
+
+
+def table_rows(text):
+    """Cells of every Markdown table row in text, header and separator rows excluded."""
+    rows = []
+    for line in text.splitlines():
+        if not line.startswith("|") or re.match(r"^\|[\s:|-]+\|$", line):
+            continue
+        rows.append([cell.strip() for cell in line.strip("|").split("|")])
+    return rows[1:] if rows else rows
+
+
+def code_names(cell):
+    return re.findall(r"`([^`]+)`", cell)
+
+
+def pages():
+    return sorted(p for p in DOCS.rglob("*.md") if p.name != "changelog.md")
+
+
+# --------------------------------------------------------------------------
+# Compared with the code.
+# --------------------------------------------------------------------------
+
+def test_pinned_versions_match_the_prerequisites():
+    pins = dict(re.findall(r"^([A-Z_]+)=(\S+)", sibling("deploy/helm/prerequisites/versions.env"), re.M))
+    table = section(KUBERNETES_PAGE.read_text(), "# Install and bootstrap OpenBao on Kubernetes")
+    rows = {row[0]: row[1] for row in table_rows(table) if len(row) >= 2}
+    assert f"`{pins['OPENBAO_VERSION']}`" in rows["OpenBao"]
+    assert f"`{pins['OPENBAO_CHART_VERSION']}`" in rows["OpenBao"]
+    assert f"`{pins['EXTERNAL_SECRETS_VERSION']}`" in rows["External Secrets Operator"]
+    assert f"`{pins['RELOADER_CHART_VERSION']}`" in rows["Reloader"]
+
+
+def compose_secrets():
+    tree = ast.parse(sibling("deploy/scripts/openbao_agent.py"))
+    found = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "ComposeSecret":
+            path, key = (arg.value for arg in node.args[:2])
+            found.add((path, key))
+    assert found, "COMPOSE_SECRETS not found in openbao_agent.py"
+    return found
+
+
+def test_compose_layout_matches_the_agent_table():
+    rows = table_rows(section(REFERENCE.read_text(), "## Compose KV layout"))
+    documented = {(code_names(row[0])[0], code_names(row[1])[0]) for row in rows}
+    assert documented == compose_secrets()
+
+
+def assigned_dict(source, name):
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == name for t in node.targets):
+            return ast.literal_eval(node.value)
+    raise AssertionError(f"{name} not found")
+
+
+def test_single_server_layout_matches_the_installer():
+    source = sibling("deploy/vm/up.py")
+    kv_paths = assigned_dict(source, "KV_PATHS")
+    reference_path = assigned_dict(source, "REFERENCE_KV_PATH")
+    rows = {code_names(row[0])[0]: code_names(row[1]) for row in
+            table_rows(section(REFERENCE.read_text(), "## Single-server KV layout"))}
+    for key, path in kv_paths.items():
+        assert key in rows.get(path, []), f"{path}/{key} is missing from the single-server layout"
+    assert reference_path in rows
+    assert set(rows) == {*kv_paths.values(), reference_path}
+
+
+def bootstrap_array(source, name):
+    match = re.search(rf"^{name}=\(([^)]*)\)", source, re.M)
+    assert match, f"{name} not found in openbao-bootstrap.sh"
+    return [item.strip('"') for item in match.group(1).split()]
+
+
+def test_kubernetes_layout_names_every_policy_path():
+    source = sibling("deploy/scripts/openbao-bootstrap.sh")
+    rows = table_rows(section(REFERENCE.read_text(), "## Kubernetes KV layout"))
+    documented = {name for row in rows for name in code_names(row[0])}
+    for path in bootstrap_array(source, "platform_paths") + bootstrap_array(source, "workspace_paths"):
+        wanted = path.replace("*", "<name>")
+        assert wanted in documented, f"kionga/{path} is missing from the Kubernetes layout"
+
+
+def documented_bootstrap_calls():
+    """(page, command, options) for every openbao-bootstrap.sh call in code."""
+    calls = []
+    for page in pages():
+        text = page.read_text().replace("\\\n", " ")
+        for line in text.splitlines():
+            for match in re.finditer(r"openbao-bootstrap\.sh\s+([a-z-]+)([^`|]*)", line):
+                calls.append((page.relative_to(DOCS).as_posix(), match.group(1),
+                              re.findall(r"(?<![\w-])(--[a-z][a-z-]*)", match.group(2))))
+    return calls
+
+
+def test_documented_bootstrap_commands_and_options_exist():
+    source = sibling("deploy/scripts/openbao-bootstrap.sh")
+    commands = set(re.search(r"^  ([a-z|-]+)\) ;;$", source, re.M).group(1).split("|"))
+    options = set(re.findall(r"^    (--[a-z-]+)\)", source, re.M))
+    calls = documented_bootstrap_calls()
+    assert calls
+    for page, command, flags in calls:
+        assert command in commands, f"{page}: openbao-bootstrap.sh has no command {command}"
+        for flag in flags:
+            assert flag in options, f"{page}: openbao-bootstrap.sh has no option {flag}"
+
+
+def test_reference_lists_every_bootstrap_command():
+    source = sibling("deploy/scripts/openbao-bootstrap.sh")
+    commands = set(re.search(r"^  ([a-z|-]+)\) ;;$", source, re.M).group(1).split("|"))
+    rows = table_rows(section(REFERENCE.read_text(), "## Bootstrap commands"))
+    documented = {code_names(row[0])[0] for row in rows if row and row[0].startswith("`") and not row[0].startswith("`--")}
+    assert commands <= documented
+
+
+def test_documented_skip_names_exist():
+    source = sibling("deploy/helm/prerequisites/install.sh")
+    names = set(re.search(r"cert-manager\|keda\|[a-z|-]+", source).group(0).split("|"))
+    text = KUBERNETES_PAGE.read_text()
+    listed = re.search(r"`--skip NAME` leaves out a component you already run \(([^)]*)\)", text.replace("\n    ", " "))
+    assert listed, "the --skip list is missing from the Kubernetes page"
+    assert set(code_names(listed.group(1))) == names
+
+
+def test_gateway_variables_match_the_keyring():
+    variables = set(re.findall(r'= "((?:KIONGA|OPENBAO)_[A-Z_]+)"', sibling("platform/go/internal/keyring/env.go")))
+    assert "OPENBAO_ADDR" in variables
+    rows = table_rows(section(REFERENCE.read_text(), "## Gateway key provider variables"))
+    documented = {code_names(row[0])[0] for row in rows}
+    assert variables <= documented
+    assert {v for v in documented if v.startswith("OPENBAO_")} <= variables
+
+
+# --------------------------------------------------------------------------
+# This repository only.
+# --------------------------------------------------------------------------
+
+UNRELEASED = ("KIONGA_KEY_PROVIDER", "rewrap", "openbao-bootstrap.sh", "secretStore.openbao", "SECRETS=openbao")
+
+
+@pytest.mark.parametrize("page", pages(), ids=lambda p: p.relative_to(DOCS).as_posix())
+def test_unreleased_features_are_marked(page):
+    text = page.read_text()
+    used = [token for token in UNRELEASED if token in text]
+    if not used:
+        return
+    marked = LATER in text or "after v0.2.2" in text or "v0.2.1 or earlier" in text
+    assert marked, f"uses {used} without saying it is not in a release yet"
+
+
+NEVER_PUBLISHED = (
+    "sys/generate-root",  # OpenBao 2.7.3 uses sys/generate-root-token; and root generation is not documented publicly
+    "{.data}",  # printing Secret values
+    "s3ExpireDays",
+    "audit device",
+    "vault-auth",
+)
+
+
+@pytest.mark.parametrize("page", pages(), ids=lambda p: p.relative_to(DOCS).as_posix())
+def test_no_statement_that_must_not_be_published(page):
+    text = page.read_text()
+    for phrase in NEVER_PUBLISHED:
+        assert phrase not in text, f"{phrase!r} must not appear in the public documentation"
+
+
+def test_hashicorp_vault_is_named_only_to_explain_the_license():
+    for page in pages():
+        if "HashiCorp Vault" in page.read_text():
+            assert page.relative_to(DOCS).as_posix() == "concepts/secrets-management.md", page

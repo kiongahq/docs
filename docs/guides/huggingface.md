@@ -152,8 +152,20 @@ An administrator sets the key that encrypts connected Hugging Face tokens.
     openssl rand -base64 32
     ```
 
-2. Set it as `KIONGA_CREDENTIAL_KEY` on the gateway: in `deploy/.env` (never
-   committed) for Compose, or from a Kubernetes Secret.
+2. Set it as `KIONGA_CREDENTIAL_KEY` on the gateway:
+
+    - **Kubernetes, single server, or Compose with OpenBao:** store it in
+      OpenBao at `gateway/KIONGA_CREDENTIAL_KEY`. The bootstrap writes it for
+      you with `--generate gateway/KIONGA_CREDENTIAL_KEY=base64:32`; see
+      [Seed and rotate secrets](../operations/secrets/rotate.md). On Compose
+      with OpenBao, a value in `deploy/.env` is refused.
+    - **Local Compose without OpenBao, or a single server with files:** put it
+      in `deploy/.env` (never committed), or in the `KIONGA_CREDENTIAL_KEY` file
+      in `secrets_directory`.
+
+    On Kubernetes, the key can also stay inside OpenBao transit, so the gateway
+    never holds it; see
+    [Keep the credential key in OpenBao transit](../operations/secrets/credential-key.md).
 3. Recreate the gateway.
 
 Use the same key on every gateway replica, keep it stable across restarts, and

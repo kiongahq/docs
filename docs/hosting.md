@@ -6,7 +6,8 @@ description: The Compose public overlay is a legacy demo path that exposes the l
 
 !!! warning "Legacy path, not supported for production"
     The Compose public overlay runs the local development stack on a public
-    server. It builds from source, keeps its secrets in `deploy/.env` and runs
+    server. It builds from source, keeps its secrets in `deploy/.env` (or a
+    few of them in the bundled OpenBao, with `KIONGA_SECRETS=openbao`) and runs
     every data service with local defaults. To host Kionga for other people,
     use the [single-server deployment](operations/public-vm.md) or
     [Deploy on Kubernetes](operations/managed-kubernetes.md). See
@@ -31,6 +32,15 @@ set and no credential equals a local default such as `kionga-local`. The start
 script and a preflight service inside Compose run the same check, so starting
 the overlay with `docker compose` directly fails the same way. Generate each
 credential with `openssl rand -hex 24`; `deploy/.env.example` lists them.
+
+`deploy/.env.example` sets `KIONGA_SECRETS=openbao` for new installs. The
+overlay then takes the sign-in client secret, `KIONGA_LOCAL_PASSWORD`,
+`KIONGA_CREDENTIAL_KEY`, `KIONGA_SANDBOX_TOKEN` and
+`KIONGA_DESIGNER_RUNNER_TOKEN` from the bundled OpenBao, refuses them in `.env`,
+and prints the bootstrap commands on the first start. A `.env` without the line
+keeps every secret in `.env`, as before. The OpenBao option is not in deploy
+v0.2.1 or earlier. See
+[OpenBao on Compose and a single server](operations/secrets/compose-and-single-server.md).
 
 If your overlay already ran with the default PostgreSQL password, the database
 volume keeps that password. Change it before you set `POSTGRES_PASSWORD`:

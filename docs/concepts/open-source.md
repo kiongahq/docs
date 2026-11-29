@@ -17,7 +17,9 @@ repository contains the authoritative text in its `LICENCE` file.
 
 Third-party software that Kionga runs or connects to, such as container images,
 libraries, language models and datasets, keeps its own license and terms. The
-Kionga license does not replace them.
+Kionga license does not replace them. For example, the bundled secret store,
+OpenBao, is licensed under MPL-2.0; see
+[Secrets management](secrets-management.md#why-openbao).
 
 ## Contribute
 

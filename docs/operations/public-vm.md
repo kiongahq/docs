@@ -1,6 +1,6 @@
 ---
 icon: material/server-outline
-description: Deploy the Kionga gateway behind Caddy on one Linux server from digest-pinned images, with configuration in JSON and secrets delivered as files.
+description: Deploy the Kionga gateway behind Caddy on one Linux server from digest-pinned images, with configuration in JSON and secrets from the bundled OpenBao or files you deliver.
 ---
 
 # Deploy on a single server
@@ -53,9 +53,10 @@ trace proxy and, if you enable them, code sandboxes under gVisor. See
 
 **Secrets**
 
-Four values, delivered as files by your secret manager or configuration
-management (never in Git, cloud-init user data, shell history or command
-arguments):
+Four values, never in Git, cloud-init user data, shell history or command
+arguments. By default the bundled OpenBao holds them and its Agent writes each
+one as a file. You can instead deliver the files yourself, from your own
+secret manager or configuration management:
 
 | File | Value | Requirement in production |
 | --- | --- | --- |
@@ -66,6 +67,12 @@ arguments):
 
 Back up `KIONGA_CREDENTIAL_KEY` with your recovery plan. Replacing it makes
 previously stored personal credentials unreadable.
+
+!!! info "Available in a later release"
+    The bundled OpenBao and the `secrets` block of `deployment.json` are not in
+    deploy v0.2.1 or earlier. With deploy v0.2.1, deliver the files yourself as
+    in step 5. A deployment file without a `secrets` block keeps delivering its
+    own files after you upgrade.
 
 ## Install Kionga
 
@@ -101,6 +108,7 @@ previously stored personal credentials unreadable.
     | `caddy_image` | `caddy@sha256:<digest>` |
     | `config_file` | Path of the application configuration, for example `/etc/kionga/config.json` |
     | `secrets_directory` | Directory that holds the four secret files, for example `/run/kionga/secrets` |
+    | `secrets` | `{"provider": "openbao", ...}` (the example) for the bundled OpenBao, or `{"provider": "files"}` to deliver the files yourself. Without the block, you deliver the files. |
     | `agent_teams` | Optional, and off in the example. See [Sandboxes and gVisor](sandboxes.md#enable-sandboxes-on-a-single-server). |
 
     The installer rejects image references that are not pinned by a SHA-256
@@ -123,11 +131,18 @@ previously stored personal credentials unreadable.
     a secret name, ends in `_FILE`, or contains `PASSWORD`, `SECRET`, `TOKEN`
     (other than `OIDC_TOKEN_URL`) or `API_KEY`.
 
-5. **Deliver the secret files.** Have your secret agent write the four files
-   from [Before you begin](#before-you-begin) into `secrets_directory`, one
-   value per file, named exactly as in the table. The installer requires each
-   file to be non-empty, readable by the deploying user and not
-   world-accessible.
+5. **Store the secrets.** With the bundled OpenBao (the example's
+   `"provider": "openbao"`), follow steps 2 to 5 of
+   [Set up OpenBao on a single server](secrets/compose-and-single-server.md#set-up-openbao-on-a-single-server):
+   create the directories, start OpenBao, initialize it and write the four
+   values. The Agent then writes the files with the right owner and mode, and
+   you can skip the rest of this step.
+
+    With `"provider": "files"`, have your secret agent write the four files
+    from [Before you begin](#before-you-begin) into `secrets_directory`, one
+    value per file, named exactly as in the table. The installer requires each
+    file to be non-empty, readable by the deploying user and not
+    world-accessible.
 
     On a standard Docker host that runs as root, make the files owned by root with
     group `65532` (the gateway's user and group), mode `0640`, in a directory
@@ -156,8 +171,10 @@ previously stored personal credentials unreadable.
     ```
 
     Validation checks the deployment file, the configuration origin, the secret
-    files and the Compose configuration. It does not check credentials, the
-    database or your identity provider.
+    files and the Compose configuration. With OpenBao, the output adds
+    `; the secret files are checked when OpenBao has rendered them`, because the
+    files do not exist yet. It does not check credentials, the database or your
+    identity provider.
 
 7. **Start Kionga.**
 
@@ -166,7 +183,9 @@ previously stored personal credentials unreadable.
     ```
 
     Without Make, run `bash deploy/public-up.sh /etc/kionga/deployment.json`.
-    The installer pulls the pinned images, recreates both containers and polls
+    With OpenBao, the installer first waits for the Agent to write the secret
+    files and checks them. It then pulls the pinned images, recreates the
+    platform containers and polls
     `https://<your-domain>/api/v1/ready` (60 attempts, 3 seconds apart). When
     the gateway answers, it prints:
 
@@ -209,7 +228,10 @@ By default the server accepts only single sign-on. To keep a local `admin`
 account for when the identity provider is unavailable:
 
 1. Add `"KIONGA_LOCAL_LOGIN": "true"` to the application configuration.
-2. Deliver the password as a fifth secret file, `KIONGA_LOCAL_PASSWORD`. In
+2. Deliver the password as a fifth secret file, `KIONGA_LOCAL_PASSWORD`, in
+   `secrets_directory`. The OpenBao Agent writes only the standard files, so
+   deliver this one yourself, also with OpenBao, and write it again after a
+   reboot empties `/run`. In
    production the gateway refuses to start unless the password has at least
    16 characters and contains none of `local`, `change-me` or `password`.
 3. The installer mounts only the four standard secrets. Add the file to the
@@ -230,14 +252,19 @@ digests of the new release, then run the start command again. The installer
 always recreates the containers, so it also picks up replaced secret files.
 Expect a short outage: there is one gateway.
 
-**Rotate secrets.** Have your secret agent write the new file contents, then
-run the start command again. The gateway reads secret files only at startup.
+**Rotate secrets.** With OpenBao, write the new value with
+`openbao-bootstrap.sh seed`, as in [Seed and rotate secrets](secrets/rotate.md).
+With files, have your secret agent write the new file contents. Then run the
+start command again: the gateway reads secret files only at startup.
 When you rotate `KIONGA_INTERNAL_TOKEN`, update every service that uses it at
 the same time.
 
 **Roll back.** Restore the previous digests and configuration, then run the
 start command again. Rollback does not undo database migrations or restore
 earlier secret values. Back up PostgreSQL before every upgrade.
+
+**Restart the host.** OpenBao starts sealed after a reboot or a restart of its
+container. [Unseal it](secrets/unseal.md), then run the start command again.
 
 **Stop.** Stop the containers without deleting the certificate volumes:
 
@@ -260,6 +287,8 @@ anything. The gateway messages are in
 | `Deployment failed: ... must be pinned to a verified SHA256 image digest` | `gateway_image` or `caddy_image` in `deployment.json` uses a tag | Use `repository@sha256:<64 hex characters>` for both |
 | `Deployment failed: config public origin must match the deployment domain` | `KIONGA_ALLOWED_ORIGIN` is not exactly `https://` followed by `domain` | Make them match, with no trailing slash or port |
 | `Deployment failed: missing or empty secret file`, `must not be world-accessible` or `deploy user cannot read secret file` | One of the four secret files is missing, empty, readable by everyone, or unreadable by the installing user | Write the file again, then set ownership and modes as in step 5. Never print secret contents while you diagnose this |
+| `Deployment failed: OpenBao is not ready (...). The platform was not started or changed.` | OpenBao is new, sealed after a restart, or has no Agent login | Run the commands it prints. See [OpenBao on Compose and a single server](secrets/compose-and-single-server.md#troubleshooting) |
+| `Deployment failed: the OpenBao Agent did not render: <names>` | A value is missing in OpenBao | Write it with `openbao-bootstrap.sh seed --compose kionga-public`, then run the start command again |
 | `Could not pull the pinned images` | The `ghcr.io/kiongahq` images are private, the digest is wrong, or the server cannot reach the registry | Sign in again as the installing user (step 2), then check the digests and outbound HTTPS |
 | `Readiness failed; check DNS, TLS, secrets, database and container logs` | `https://<your-domain>/api/v1/ready` never answered `200`: DNS does not point at the server, ports 80 and 443 are blocked so Caddy cannot get a certificate, the gateway exited at startup, or PostgreSQL is unreachable | Read the gateway and Caddy logs with the commands in [Verify](#verify). The installer does not roll back data |
 | `/api/v1/ready` answers `503` with code `not_ready` and `Database is unavailable` | The gateway cannot reach PostgreSQL within 2 seconds | Check `DATABASE_URL`, the database's network rules and its certificate |
@@ -276,5 +305,6 @@ anything. The gateway messages are in
   workspaces or agents.
 - [Sandboxes and gVisor](sandboxes.md#enable-sandboxes-on-a-single-server):
   agent teams on a single server.
+- [OpenBao on Compose and a single server](secrets/compose-and-single-server.md)
 - [Docker Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/)
 - [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)

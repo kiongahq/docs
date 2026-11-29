@@ -46,11 +46,19 @@ serving manager and trace proxy read secret files for these names:
 `MLFLOW_TOKEN`, `OPENFAAS_PASSWORD`, `LANGFUSE_SECRET_KEY`, `OPENAI_API_KEY`,
 `ANTHROPIC_API_KEY`, `LLM_UPSTREAM_API_KEY`, `KIONGA_JUPYTER_TOKEN`,
 `KIONGA_IDE_PASSWORD` and `TRACE_SINK_TOKEN`. The gateway also reads
-`KIONGA_LOCAL_PASSWORD`. This is not a general loader: Python services and
+`KIONGA_LOCAL_PASSWORD`, and in platform releases after v0.2.2
+`KIONGA_SIGNING_KEY`. This is not a general loader: Python services and
 third-party images read their own configuration.
 
 Services read secret files once, at startup. After you rotate a secret,
-restart or roll out every service that uses it.
+restart or roll out every service that uses it. On Kubernetes, Reloader does
+this for the platform Deployments.
+
+The files come from OpenBao by default: External Secrets Operator writes them
+on Kubernetes, and the OpenBao Agent on a single server. See
+[Secrets management](secrets/index.md). OpenBao becomes part of your
+production system: plan for [unsealing](secrets/unseal.md) after restarts, the
+custody of its key shares, and [backups](secrets/backup.md).
 
 ### What the gateway requires in production
 
@@ -69,6 +77,13 @@ gateway refuses to start unless:
 - `OIDC_CLIENT_SECRET` and `KIONGA_INTERNAL_TOKEN` have at least 24 characters
   and contain neither `local` nor `change-me`.
 - `KIONGA_CREDENTIAL_KEY` is the base64 encoding of exactly 32 bytes.
+- With `KIONGA_KEY_PROVIDER=openbao` instead of the credential key:
+  `OPENBAO_ADDR` is an HTTPS URL, `OPENBAO_TRANSIT_KEY` and `OPENBAO_AUTH_ROLE`
+  are set, and `KIONGA_SIGNING_KEY` is set. `KIONGA_CREDENTIAL_KEY` is then
+  optional, and when present it must still decode to 32 bytes. This needs a
+  platform release after v0.2.2.
+- When `KIONGA_SIGNING_KEY` is set, it has at least 32 characters and contains
+  neither `local` nor `change-me`.
 - When `KIONGA_LOCAL_LOGIN=true` (break-glass sign-in next to single sign-on),
   `KIONGA_LOCAL_PASSWORD` has at least 16 characters and contains none of
   `local`, `change-me` or `password`. It can come from
@@ -94,9 +109,14 @@ runtime the same `KIONGA_INTERNAL_TOKEN` as the gateway.
   platform services, not a per-workload identity. Rotate it across every
   consumer at once.
 - **Credential encryption key.** `KIONGA_CREDENTIAL_KEY` encrypts users' stored
-  personal credentials. Kionga does not rotate it or wrap it with a KMS for
-  you. Losing or replacing it means restoring from backup or having users
-  reconnect their accounts.
+  personal credentials, and by default the gateway holds it in memory. Losing
+  or replacing it means restoring from backup or having users reconnect their
+  accounts, so never rotate it in place. On Kubernetes, the key can stay inside
+  OpenBao's transit engine instead: the gateway asks OpenBao to encrypt and
+  decrypt, never holds the key, and binds each record to its owner. Records
+  stored before the switch move with `gateway rewrap`. See
+  [Keep the credential key in OpenBao transit](secrets/credential-key.md); it
+  needs a platform release after v0.2.2.
 - **Namespaces are not a sandbox.** The operator and the gateway's service
   account have sensitive permissions in their namespaces. Namespace RBAC and
   restricted pods do not isolate workloads from cluster administrators or
@@ -129,7 +149,8 @@ Monitor at least:
   lag.
 - Outbox backlog and operator reconciliation failures.
 - Pod restarts, scheduling failures, resource quotas and PVC capacity.
-- Certificate expiry and secret synchronization.
+- Certificate expiry and secret synchronization: the ExternalSecrets'
+  `Ready` condition on Kubernetes, and whether OpenBao is sealed.
 
 Health probes of the service proxies do not check every upstream dependency.
 The Helm chart can create ServiceMonitors and two availability alerts when the
@@ -151,7 +172,10 @@ verify each engine's own authentication and tenancy.
   snapshots of workspace volumes. See the
   [PostgreSQL backup documentation](https://www.postgresql.org/docs/current/backup.html).
 - Back up the credential encryption key and your configuration securely,
-  alongside compatible data versions.
+  alongside compatible data versions. With OpenBao, take
+  [Raft snapshots](secrets/backup.md), and keep the unseal key shares
+  recoverable but separate from them: a snapshot cannot be opened without the
+  shares.
 - Include MLflow, Langfuse, Prefect and other engine state in the plan. Kafka
   retention is not a database backup.
 - Restore into a separate environment regularly. Check identity configuration,
@@ -312,5 +336,6 @@ messages. Read the log of the service that exits.
 - [Single sign-on](single-sign-on.md)
 - [Sandboxes and gVisor](sandboxes.md)
 - [Troubleshooting](troubleshooting.md)
+- [Secrets management](secrets/index.md)
 - [Configuration reference](../reference/configuration.md#secret-references)
 - [PostgreSQL backup documentation](https://www.postgresql.org/docs/current/backup.html)

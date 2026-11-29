@@ -13,7 +13,7 @@ before you follow an installation guide.
 | --- | --- | --- | --- |
 | **Who it is for** | One person evaluating or developing Kionga on their own machine | A pilot, or a control plane in front of infrastructure you already run | Teams in production, with notebooks, IDE workspaces and agents provisioned per user |
 | **What runs** | Every service, including PostgreSQL, Kafka, MLflow, Prefect, Langfuse, Dex and the RustFS object store | The gateway (console and API) behind Caddy, from released images | Replicated gateway, operator, integration worker, feature gateway, storage proxy and trace proxy; user workloads in their own namespace |
-| **What you provide** | Docker with Compose v2, about 8 GB of memory and 25 to 35 GB of disk for the first build | A Linux host, a DNS name, an OIDC identity provider, PostgreSQL with TLS, and secret files | A cluster (Kubernetes 1.29 or later), ingress, TLS, storage, PostgreSQL, Redis, object storage, Kafka with Kafka REST, an OIDC identity provider and a secret manager |
+| **What you provide** | Docker with Compose v2, about 8 GB of memory and 25 to 35 GB of disk for the first build | A Linux host, a DNS name, an OIDC identity provider, PostgreSQL with TLS, and the secret values, which the bundled OpenBao holds (or files you deliver) | A cluster (Kubernetes 1.29 or later), ingress, TLS, storage, PostgreSQL, Redis, object storage, Kafka with Kafka REST and an OIDC identity provider. Secrets live in the bundled OpenBao or your cloud secret store |
 | **Images** | Built from source checkouts | Released gateway image from the private `ghcr.io/kiongahq` registry and a Caddy image, both pinned by digest | Released images from the private `ghcr.io/kiongahq` registry, pinned by digest |
 | **Sign-in** | Local `admin` account plus Dex (LDAP test directory, demo account, optional OAuth providers) | Your OIDC identity provider | Your OIDC identity provider |
 | **Notebooks and IDE** | Shared Jupyter and optional browser IDE on the same machine, started and stopped from the stack | Not available (no workload plane) | Per-user workspaces on isolated subdomains, which people start and stop from the console (after platform v0.2.1) |
@@ -32,8 +32,8 @@ only the console. Do not use the local stack to serve other people.
 terminates TLS. The gateway runs as a non-root user with a read-only root
 filesystem and refuses to start in production mode without HTTPS OIDC, TLS to
 PostgreSQL and strong credentials. You operate the database, identity provider
-and any ML engines, and you deliver secrets as files. There is no gateway
-failover.
+and any ML engines. Secrets come from the bundled OpenBao, which you unseal
+after a restart, or from files you deliver. There is no gateway failover.
 
 **Managed Kubernetes.** Platform components run in a release namespace and user
 workloads in a separate namespace with restricted pod security, a resource
@@ -45,7 +45,8 @@ cluster administrators or hostile code; see
 
 !!! note "Requires infrastructure you provide"
     Neither hosted option creates cloud accounts, databases, an identity
-    provider, ML engines or a secret manager. A successful install or health
+    provider or ML engines. OpenBao is bundled, but you hold its unseal keys
+    and run its backups. A successful install or health
     check does not prove that an installation is secure or highly available.
     Complete the [production readiness checklist](production-operations.md)
     before you admit users.
