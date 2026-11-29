@@ -170,9 +170,12 @@ Kionga's full end-to-end smoke test on those hosts.
 
     The stack generates its secrets into the `.local-state` folder of the
     deploy repository. To keep the secrets the gateway, Dex and the runners can
-    read as files in the bundled OpenBao instead, run `make -C deploy local-up SECRETS=openbao`; see
+    read as files in the bundled OpenBao instead, run
+    `make -C deploy local-up SECRETS=openbao`; see
     [OpenBao on Compose and a single server](secrets/compose-and-single-server.md#use-openbao-with-the-local-stack).
-    This option is not in deploy v0.2.1 or earlier.
+
+    !!! info "Available in a later release"
+        `SECRETS=openbao` is not in deploy v0.2.1 or earlier.
 
     To also rebuild images whose sources changed, run
     `make -C deploy local-build-up`. Image downloads, `apt-get`, and

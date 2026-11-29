@@ -116,7 +116,10 @@ The transit key `kionga-credential` is a derived `aes256-gcm96` key in the
 ## Bootstrap commands
 
 `deploy/scripts/openbao-bootstrap.sh COMMAND [options]`. Every command reads
-the current state first, so a rerun changes nothing. The token comes from
+the current state first, so a rerun changes nothing, except where an option
+asks for a change: `seed --rotate` and `seed --overwrite` replace values,
+`approle --rotate-secret-id` replaces the `secret-id`, and `tls --renew`
+replaces the CA and certificate. The token comes from
 `BAO_TOKEN`, or else the root token in `--key-file`.
 
 | Command | What it does |

@@ -66,9 +66,12 @@ them. With the settings off, it runs only the gateway and Caddy.
    (`agent-designer`, `tracing` and `sandbox`), and run
    `openbao-bootstrap.sh approle` again with every `--agent-path` the Agent
    needs, the new ones included. The installer names any value the Agent
-   cannot render. The bundled OpenBao is not in deploy v0.2.1 or earlier. With files you deliver, add them to
-   `secrets_directory`, with the same ownership and mode as the other secret
-   files. See [Deploy on a single server](public-vm.md).
+   cannot render. With files you deliver, add them to `secrets_directory`,
+   with the same ownership and mode as the other secret files. See
+   [Deploy on a single server](public-vm.md).
+
+    !!! info "Available in a later release"
+        The bundled OpenBao is not in deploy v0.2.1 or earlier.
 
     | File | Value |
     | --- | --- |

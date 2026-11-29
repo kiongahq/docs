@@ -64,12 +64,15 @@ nothing after the storage is lost.
     === "Single server"
 
         ```bash
-        printf '%s\n' "$BAO_TOKEN" | docker compose -p kionga-public exec -T openbao sh -c \
+        printf '%s\n' "$BAO_TOKEN" | docker exec -i kionga-public-openbao-1 sh -c \
           'IFS= read -r BAO_TOKEN; export BAO_TOKEN; bao operator raft snapshot save /tmp/kionga.snap >/dev/null && cat /tmp/kionga.snap; rm -f /tmp/kionga.snap' \
           > "kionga-openbao-$(date +%Y%m%d).snap"
         ```
 
-        The token travels on standard input, not in the command line.
+        `kionga-public-openbao-1` is the container Compose creates for the
+        `openbao` service of the `kionga-public` project; check the name with
+        `docker ps`. The token travels on standard input, not in the command
+        line.
 
 3. **Store the snapshot** in encrypted backup storage, then delete the local
    copy. Take snapshots on a schedule from a machine that holds a token, and

@@ -70,14 +70,16 @@ What a sealed OpenBao does to Kionga depends on where it runs:
     The script refuses a key file that group or others can read.
 
     If the shares are held by separate people instead, each holder enters a
-    share on each sealed server. On Kubernetes:
+    share on every sealed server, `openbao-0` first. On Kubernetes:
 
     ```bash
-    kubectl --context CONTEXT -n openbao exec -it openbao-0 -c openbao -- bao operator unseal
+    for pod in openbao-0 openbao-1 openbao-2; do
+      kubectl --context CONTEXT -n openbao exec -it "$pod" -c openbao -- bao operator unseal
+    done
     ```
 
-    The command prompts for the share without echoing it. Three shares unseal
-    a server.
+    Each command prompts for the share without echoing it. Three shares unseal
+    a server, so three holders each run the loop.
 
 3. **Let Kionga catch up.**
 

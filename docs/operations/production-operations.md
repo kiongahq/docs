@@ -115,8 +115,7 @@ runtime the same `KIONGA_INTERNAL_TOKEN` as the gateway.
   OpenBao's transit engine instead: the gateway asks OpenBao to encrypt and
   decrypt, never holds the key, and binds each record to its owner. Records
   stored before the switch move with `gateway rewrap`. See
-  [Keep the credential key in OpenBao transit](secrets/credential-key.md); it
-  needs a platform release after v0.2.2.
+  [Keep the credential key in OpenBao transit](secrets/credential-key.md).
 - **Namespaces are not a sandbox.** The operator and the gateway's service
   account have sensitive permissions in their namespaces. Namespace RBAC and
   restricted pods do not isolate workloads from cluster administrators or
@@ -124,6 +123,11 @@ runtime the same `KIONGA_INTERNAL_TOKEN` as the gateway.
   controls, image policies and resource limits. Agent frameworks that run
   generated code need a separately reviewed sandbox and egress policy. Agent teams
   have their own [sandboxes](sandboxes.md), which have no network.
+
+!!! info "Available in a later release"
+    The OpenBao key provider (`KIONGA_KEY_PROVIDER`, `KIONGA_SIGNING_KEY`) and
+    `gateway rewrap` are not in platform v0.2.2 or earlier. The bundled
+    OpenBao is not in deploy v0.2.1 or earlier.
 
 ### Notebook and IDE isolation
 

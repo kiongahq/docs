@@ -143,9 +143,20 @@ def documented_bootstrap_calls():
     return calls
 
 
+def bootstrap_commands(source):
+    """The commands the script accepts, from its argument check near the top:
+    `  all|init|unseal|...) ;;`. The dispatcher at the end spreads `all` over
+    several lines, so it is not the place to read them from."""
+    match = re.search(r"^  (all\|[a-z|-]+)\) ;;$", source, re.M)
+    assert match, "the command list was not found in openbao-bootstrap.sh"
+    commands = set(match.group(1).split("|"))
+    assert {"all", "init", "unseal", "seed", "status"} <= commands
+    return commands
+
+
 def test_documented_bootstrap_commands_and_options_exist():
     source = sibling("deploy/scripts/openbao-bootstrap.sh")
-    commands = set(re.search(r"^  ([a-z|-]+)\) ;;$", source, re.M).group(1).split("|"))
+    commands = bootstrap_commands(source)
     options = set(re.findall(r"^    (--[a-z-]+)\)", source, re.M))
     calls = documented_bootstrap_calls()
     assert calls
@@ -157,7 +168,7 @@ def test_documented_bootstrap_commands_and_options_exist():
 
 def test_reference_lists_every_bootstrap_command():
     source = sibling("deploy/scripts/openbao-bootstrap.sh")
-    commands = set(re.search(r"^  ([a-z|-]+)\) ;;$", source, re.M).group(1).split("|"))
+    commands = bootstrap_commands(source)
     rows = table_rows(section(REFERENCE.read_text(), "## Bootstrap commands"))
     documented = {code_names(row[0])[0] for row in rows if row and row[0].startswith("`") and not row[0].startswith("`--")}
     assert commands <= documented
@@ -194,8 +205,7 @@ def test_unreleased_features_are_marked(page):
     used = [token for token in UNRELEASED if token in text]
     if not used:
         return
-    marked = LATER in text or "after v0.2.2" in text or "v0.2.1 or earlier" in text
-    assert marked, f"uses {used} without saying it is not in a release yet"
+    assert LATER in text, f"uses {used} without the {LATER} notice"
 
 
 NEVER_PUBLISHED = (

@@ -148,6 +148,10 @@ browser session.
 | `METRICS_PORT` | *(unset)* | Port for a separate metrics listener |
 | `KIONGA_BLOG_MEDIA_BACKEND` | `s3` | Blog image storage; with `s3`, set `KIONGA_BLOG_MEDIA_S3_ENDPOINT`, `KIONGA_BLOG_MEDIA_S3_ACCESS_KEY`, `KIONGA_BLOG_MEDIA_S3_SECRET_KEY`, `KIONGA_BLOG_MEDIA_BUCKET` (`kionga-blog-media`) and optionally `KIONGA_BLOG_MEDIA_S3_REGION` |
 
+!!! info "Available in a later release"
+    `KIONGA_KEY_PROVIDER`, the `OPENBAO_*` variables and `KIONGA_SIGNING_KEY`
+    are not in platform v0.2.2 or earlier.
+
 ### Configuration files and secret files
 
 `KIONGA_CONFIG_FILE` points to a JSON object of string values, at most 64 KiB.
