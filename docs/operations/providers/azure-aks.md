@@ -26,6 +26,10 @@ chart with the AKS overlay. It adds the Azure steps to
   certificates. The overlay sets `ingress.className: nginx`; change it if you
   use another controller.
 
+!!! info "Available in a later release"
+    The bundled OpenBao is not in deploy v0.2.1 or earlier. With that
+    release, use the cloud secret store steps below.
+
 ## Prepare the cluster and install
 
 1. **Get cluster credentials** under a fixed context name:

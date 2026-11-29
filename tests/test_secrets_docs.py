@@ -166,6 +166,16 @@ def test_documented_bootstrap_commands_and_options_exist():
             assert flag in options, f"{page}: openbao-bootstrap.sh has no option {flag}"
 
 
+def test_compose_bootstrap_writes_the_agent_login():
+    """On Compose, `all` and `configure` create the AppRole role, but the Agent
+    can log in only when --approle-dir writes its role-id and secret-id files."""
+    calls = [(page, flags) for page, command, flags in documented_bootstrap_calls()
+             if command in ("all", "configure") and "--compose" in flags]
+    assert calls, "no Compose bootstrap call is documented"
+    for page, flags in calls:
+        assert "--approle-dir" in flags, f"{page}: a Compose bootstrap call without --approle-dir"
+
+
 def test_reference_lists_every_bootstrap_command():
     source = sibling("deploy/scripts/openbao-bootstrap.sh")
     commands = bootstrap_commands(source)
@@ -199,8 +209,8 @@ def test_gateway_variables_match_the_keyring():
 # This repository only.
 # --------------------------------------------------------------------------
 
-UNRELEASED = ("KIONGA_KEY_PROVIDER", "rewrap", "openbao-bootstrap.sh", "secretStore.openbao", "SECRETS=openbao",
-              "bundled OpenBao", "OpenBao is bundled")
+# Any mention of OpenBao: no published deploy or platform release includes it yet.
+UNRELEASED = ("OpenBao", "openbao", "KIONGA_KEY_PROVIDER", "rewrap")
 
 
 @pytest.mark.parametrize("page", pages(), ids=lambda p: p.relative_to(DOCS).as_posix())

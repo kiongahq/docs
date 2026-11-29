@@ -25,6 +25,9 @@ numbers do not establish compatibility.
 - Have an isolated environment with the same component versions and
   configuration shape as the target installation.
 
+!!! info "Available in a later release"
+    The bundled OpenBao is not in deploy v0.2.1 or earlier.
+
 ## Choose a release
 
 Use a published release with a successful publishing workflow and the expected

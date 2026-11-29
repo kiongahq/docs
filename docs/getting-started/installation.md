@@ -196,6 +196,10 @@ notebooks and workbench settings live in named container volumes
 `langflow-data`, and with OpenBao `openbao-data`), so they survive restarts. To back them up, see
 [Back up local data](../operations/local.md#back-up-local-data).
 
+!!! info "Available in a later release"
+    The bundled OpenBao and its `openbao-data` volume are not in deploy v0.2.1 or
+    earlier.
+
 Services use `restart: unless-stopped`. Restart behavior after a host or VM
 reboot also depends on the engine and its startup settings. Start the engine,
 then run `make -C deploy local-up` to bring the stack back and check readiness.

@@ -166,6 +166,10 @@ An administrator sets the key that encrypts connected Hugging Face tokens.
     On Kubernetes, the key can also stay inside OpenBao transit, so the gateway
     never holds it; see
     [Keep the credential key in OpenBao transit](../operations/secrets/credential-key.md).
+
+    !!! info "Available in a later release"
+        The bundled OpenBao is not in deploy v0.2.1 or earlier, and the transit
+        key provider is not in platform v0.2.2 or earlier.
 3. Recreate the gateway.
 
 Use the same key on every gateway replica, keep it stable across restarts, and

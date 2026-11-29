@@ -21,6 +21,9 @@ Kionga license does not replace them. For example, the bundled secret store,
 OpenBao, is licensed under MPL-2.0; see
 [Secrets management](secrets-management.md#why-openbao).
 
+!!! info "Available in a later release"
+    The bundled OpenBao is not in deploy v0.2.1 or earlier.
+
 ## Contribute
 
 Each repository has its own issue tracker and release cycle. To find the
