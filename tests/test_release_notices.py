@@ -70,3 +70,17 @@ def test_a_notice_with_a_list_is_read_to_its_end():
             '      or earlier.\n    - **B.** not in platform v0.2.1 or earlier.\n\nAfter: platform v0.2.2 or earlier.\n')
     [(index, body)] = release_notices.notices(text)
     assert body.endswith("not in platform v0.2.1 or earlier.") and "After" not in body
+
+
+def test_pipeline_runner_notices_name_its_release():
+    """The quickstart's input example ships in a pipeline-runner release, so
+    its notice must retitle itself when that release appears."""
+    known = {**KNOWN, "pipeline-runner": [(0, 2, 0)]}
+    body = "The input example is not in pipeline-runner v0.2.0 or earlier."
+    assert release_notices.added_in(body, known) is None
+    known["pipeline-runner"].append((0, 2, 1))
+    assert release_notices.added_in(body, known) == "Added in pipeline-runner v0.2.1"
+    both = body + " Schedules are not in platform v0.2.3 or earlier."
+    assert release_notices.added_in(both, known) is None
+    known["platform"] = known["platform"] + [(0, 2, 4)]
+    assert release_notices.added_in(both, known) == "Added in pipeline-runner v0.2.1 and platform v0.2.4"

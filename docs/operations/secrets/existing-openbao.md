@@ -20,7 +20,12 @@ consumer.
   certificate if a private CA signed its certificate.
 - The OpenBao command-line tool, `bao`, on the machine you work from, and a
   token for your OpenBao that can enable mounts and write policies and auth
-  roles, exported as `BAO_TOKEN`.
+  roles, exported as `BAO_TOKEN`. Run the first `configure` with that token.
+- If someone else runs later `configure` runs for you, give them a token with
+  the narrow policy that `bash deploy/scripts/openbao-bootstrap.sh
+  configure-policy` prints, with the same flags as `configure`. Your OpenBao
+  administrator reviews it and applies it with their own token. See
+  [The configure policy](../../reference/secrets.md#the-configure-policy).
 - An address of the cluster's API server that OpenBao can reach, the API
   server's CA certificate, and the token of a service account bound to the
   `system:auth-delegator` ClusterRole. OpenBao uses that token to review the
@@ -30,6 +35,9 @@ consumer.
   `kubernetes/` free in your OpenBao, or already used for Kionga.
 - A checkout of the `deploy` repository. Run the commands from the folder that
   holds `deploy/`.
+
+!!! info "Available in a later release"
+    `configure-policy` is not in deploy v0.2.2 or earlier.
 
 ## Connect your OpenBao
 

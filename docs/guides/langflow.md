@@ -44,7 +44,7 @@ The Kionga Langflow image includes a **Kionga** component category:
 - **Kionga API Invoke** sends a JSON body to one approved operation. Kionga adds the server-side bearer credential.
 - **Kionga Chat API** sends messages to an approved OpenAI-compatible chat-completions operation and returns its text. The selected provider model ID and connection ID are saved in the flow; the API key stays on the gateway.
 
-The components call a loopback helper in the same workspace pod. The helper holds the revocable workspace API credential and forwards requests through Kionga's existing authorization checks. A flow contains resource IDs and inputs, not the helper credential. A model must have an active endpoint before inference works; a function needs an active OpenFaaS deployment.
+The components call a loopback helper in the same workspace pod. The helper holds the revocable workspace API credential and forwards requests through Kionga's existing authorization checks. A flow contains resource IDs and inputs, not the helper credential. A model must have an active endpoint before inference works; a function must be deployed: on Kubernetes as a Kionga function, on Compose through OpenFaaS.
 
 An administrator can select **Register** in the **Project datasets** section of the **Langflow** page. The form takes a **Project**, **Name**, **Bucket**, **Object prefix**, and **Description**. The API equivalent is `POST /api/v1/admin/datasets`. Kionga lists a dataset only when the user has both project access and a grant for its bucket. Browsing appends a relative prefix, and object previews cannot read a key outside the registered prefix. The gateway uses the existing storage proxy; credentials never enter the Langflow flow.
 

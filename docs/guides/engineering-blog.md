@@ -119,8 +119,21 @@ their role.
 ## Configure media storage
 
 Blog images go to the `kionga-blog-media` bucket, which the Compose stack creates
-and configures for you. To use other storage, set these variables on the gateway
-and restart it:
+and configures for you. The gateway reaches it as its own object store user,
+which can only put, get and delete objects under `media/` in that bucket. It
+never holds the object store's root keys. `objectstore-init` creates the user
+from `BLOG_MEDIA_OBJECTSTORE_ACCESS_KEY` and `BLOG_MEDIA_OBJECTSTORE_SECRET_KEY`
+and checks at every start that it can reach nothing else. `make -C deploy
+local-up` generates both values, and `public-up.sh` adds both to `.env` when
+neither is set. Other Compose installs set both in `.env`; see
+[Configuration](../reference/configuration.md#published-ports).
+
+!!! info "Available in a later release"
+    The scoped blog media user is not in deploy v0.2.2 or earlier. In those
+    versions, the gateway reaches the bucket with the object store's root
+    keys.
+
+To use other storage, set these variables on the gateway and restart it:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

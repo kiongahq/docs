@@ -37,7 +37,8 @@ Ports that follow `KIONGA_BIND_ADDRESS`:
 | `PREFECT_PORT` | `4200` | Prefect |
 | `LANGFUSE_PORT` | `3000` | Langfuse |
 | `OBJECTSTORE_PORT` / `OBJECTSTORE_CONSOLE_PORT` | `9000` / `9001` | RustFS S3 / console |
-| `OBJECTSTORE_ACCESS_KEY` / `OBJECTSTORE_SECRET_KEY` | `kionga` / `kionga-local-secret` | RustFS root credentials (development defaults) |
+| `OBJECTSTORE_ACCESS_KEY` / `OBJECTSTORE_SECRET_KEY` | `kionga-local-access` / `kionga-local-secret` | RustFS root credentials (development defaults) |
+| `BLOG_MEDIA_OBJECTSTORE_ACCESS_KEY` / `BLOG_MEDIA_OBJECTSTORE_SECRET_KEY` | none | The gateway's blog media user, which can only put, get and delete objects under `media/` in `kionga-blog-media`. `make -C deploy local-up` generates both, and `public-up.sh` adds both to `.env` when neither is set. The access key must differ from the root user's and from `SERVING_OBJECTSTORE_ACCESS_KEY` |
 | `POSTGRES_PORT` | `5432` | PostgreSQL |
 | `REDIS_PORT` | `6379` | Redis |
 | `KAFKA_PORT` | `9092` | Kafka broker |
@@ -47,6 +48,11 @@ Ports that follow `KIONGA_BIND_ADDRESS`:
 | `SERVING_MANAGER_PORT` | `8085` | Serving manager |
 | `TRACE_PROXY_PORT` | `8081` | Trace proxy |
 | `AGENT_RUNTIME_PORT` | `19000` | Agent runtime (container listens on 9000; the object store owns host 9000) |
+
+!!! info "Available in a later release"
+    `BLOG_MEDIA_OBJECTSTORE_ACCESS_KEY` and `BLOG_MEDIA_OBJECTSTORE_SECRET_KEY`
+    are not in deploy v0.2.2 or earlier. In those versions, the gateway keeps
+    blog images with the object store's root keys.
 
 Ports that always bind to `127.0.0.1`, whatever `KIONGA_BIND_ADDRESS` says:
 
@@ -111,8 +117,22 @@ sessions in PostgreSQL, so a session works on every gateway replica and signing
 out ends it on all of them. The database holds only a SHA-256 hash of the cookie
 value, with the account and the expiry, never the cookie value itself. When the
 gateway uses the local JSON file, sessions stay in the memory of the one
-gateway process. Failed attempts are counted in each replica's memory, so with
-several replicas the throttle applies per replica.
+gateway process.
+
+The gateway counts failed attempts in the same store. With PostgreSQL, one limit
+applies across all gateway replicas, attempts sent at the same time are counted
+in turn, and the counts survive a gateway restart. The database holds only a
+SHA-256 hash of the account name typed into the form, the count, the time of
+the latest failure and the expiry. With the local JSON file, the one gateway
+process counts in memory. When the gateway can't read or update the count, it
+refuses the sign-in with `503` and `could not check sign-in attempts`, and it
+doesn't check the password.
+
+!!! info "Available in a later release"
+    Counting failed sign-ins in PostgreSQL is not in platform v0.2.3 or
+    earlier. In those versions, each gateway replica counts failures in its
+    own memory, so several replicas allow more attempts in total, and a
+    restart forgets the counts.
 
 !!! info "Added in platform v0.2.2"
     In platform v0.2.1 and earlier, every local session stays in the memory of
@@ -400,6 +420,7 @@ not use this overlay for a production deployment. Use the [public VM](../operati
 | `KIONGA_INTERNAL_TOKEN` | Protects internal service APIs |
 | `LANGFUSE_NEXTAUTH_SECRET` / `LANGFUSE_SALT` | Langfuse hardening |
 | `POSTGRES_PASSWORD`, `OBJECTSTORE_ACCESS_KEY` / `OBJECTSTORE_SECRET_KEY` | Database password and object store keys (hex, for example `openssl rand -hex 24`) |
+| `BLOG_MEDIA_OBJECTSTORE_ACCESS_KEY` / `BLOG_MEDIA_OBJECTSTORE_SECRET_KEY` | The gateway's blog media user. `public-up.sh` generates both and adds them to `.env` when neither is set |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_INIT_USER_PASSWORD` | Langfuse project keys and administrator password; Langfuse is published at `/langfuse` |
 | `JUPYTER_TOKEN`, `IDE_PASSWORD`, `KIONGA_WORKSPACE_JOB_TOKEN`, `KIONGA_WORKSPACE_API_TOKEN`, `KIONGA_DESIGNER_RUNNER_TOKEN` | Workspace and runner credentials |
 | `LANGFLOW_SUPERUSER_PASSWORD` / `LANGFLOW_SECRET_KEY` | Langflow credentials |
@@ -466,7 +487,8 @@ Applications, functions and model endpoints on Kubernetes. See
 | `KIONGA_APPLICATIONS_BASE_DOMAIN` | *(unset)* | Base domain for application hosts. Unset, no host is served |
 | `KIONGA_APPLICATIONS_TLS_SECRET` | *(unset)* | Wildcard certificate Secret in the workload namespace. Unset, URLs use `http://` |
 | `KIONGA_INGRESS_CLASS` | *(unset)* | `ingressClassName` of application Ingresses |
-| `KIONGA_SSO_UPSTREAM` | *(unset)* | Gateway `host:port` for `sso` applications. Unset, they aren't published |
+| `KIONGA_SSO_UPSTREAM` | *(unset)* | Gateway `host:port` for `sso` applications and functions. Unset, they aren't published |
+| `KIONGA_FUNCTION_TRIGGER_IMAGE` | *(unset; the chart sets the operator image)* | Image that runs function schedule CronJobs. Unset, schedules don't run and the function's `Scheduled` condition has the reason `TriggerImageNotConfigured` |
 | `KIONGA_KEDA_HTTP_INTERCEPTOR` | `keda-add-ons-http-interceptor-proxy.keda.svc.cluster.local:8080` | Interceptor `host:port` |
 | `KIONGA_BUILD_REGISTRY` | *(unset)* | Registry prefix for Git builds. Unset turns Git builds off |
 | `KIONGA_BUILD_PUSH_SECRET` | *(unset)* | `dockerconfigjson` Secret with push access |
@@ -478,6 +500,10 @@ Applications, functions and model endpoints on Kubernetes. See
 | `KIONGA_MODEL_S3_REGION` | `us-east-1` | Object store region |
 | `KIONGA_MLFLOW_ARTIFACTS_DESTINATION` | *(unset)* | Bucket behind MLflow's artifact proxy |
 | `KIONGA_KSERVE_DEPLOYMENT_MODE` | `RawDeployment` | KServe deployment mode |
+
+!!! info "Available in a later release"
+    `KIONGA_FUNCTION_TRIGGER_IMAGE` is not in platform v0.2.3 or deploy v0.2.2
+    or earlier.
 
 ## Kubernetes scale path (optional)
 

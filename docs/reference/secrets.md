@@ -84,6 +84,25 @@ start with the Helm release name (`--release`, default `kionga`).
 The transit key `kionga-credential` is a derived `aes256-gcm96` key in the
 `transit/` engine.
 
+### The configure policy
+
+`openbao-bootstrap.sh configure-policy` prints, as JSON, the policy for a token
+that may run `configure` and nothing more. It takes the same flags as
+`configure` and needs no token. Every role, policy and Kubernetes auth setting
+the token can write is pinned to the exact value `configure` sends, so the
+holder can repair drift but can't bind a role to another policy, widen a
+policy or point Kubernetes auth at another API server. The token only reads the
+mounts and the transit key, so the first `configure` runs with the
+administrator's token. It isn't for Compose (`--compose`).
+
+The OpenBao administrator applies the policy with their own token, then issues
+the configure token from it. When a release or your flags change one of the
+pinned values, run `configure-policy` again, review the difference and apply
+it before the next `configure`.
+
+!!! info "Available in a later release"
+    `configure-policy` is not in deploy v0.2.2 or earlier.
+
 ## Chart values
 
 | Value | Default | Purpose |
@@ -154,6 +173,7 @@ replaces the CA and certificate. The token comes from
 | `init` | Initialize once with Shamir shares, write them and the root token to `--key-file` (mode 600, never overwritten), then unseal |
 | `unseal` | Unseal every sealed server with the shares in `--key-file` |
 | `configure` | KV version 2 at `kionga/`, the transit key, Kubernetes auth (AppRole with `--compose`), and the policies and roles |
+| `configure-policy` | Print the policy for a token that may only run `configure`; see [The configure policy](#the-configure-policy) |
 | `approle` | The Agent's AppRole role and policy, and with `--approle-dir` its `role-id` and `secret-id` files |
 | `seed` | Write secrets from `--from-dir` files or random values |
 | `tls` | A private CA and server certificate in `--tls-dir`, for Compose and a single server |

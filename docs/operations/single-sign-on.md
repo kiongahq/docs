@@ -245,8 +245,9 @@ and `/api/v1/me` reports `connector` and the latest `access_request` status.
   `KIONGA_ENVIRONMENT=production` the gateway refuses to start when that password
   is shorter than 16 characters or contains `local`, `change-me`, or `password`.
   Failed local sign-ins are throttled per account (a doubling delay after 5
-  failures, up to 60 s). Each gateway replica counts failures by itself, so
-  several replicas allow more attempts in total. Local sessions are stored in
+  failures, up to 60 s). Failures are counted in PostgreSQL, so the limit
+  holds across all gateway replicas and a restart doesn't reset it (in
+  platform v0.2.3 and earlier, each replica counts by itself). Local sessions are stored in
   PostgreSQL as a hash, work on every gateway replica, and end everywhere on
   sign-out; see [Configuration](../reference/configuration.md#rbac). While
   local sign-in is on, administrators can also issue
@@ -298,7 +299,8 @@ and `/api/v1/me` reports `connector` and the latest `access_request` status.
 | Gateway exits with `KIONGA_SSO_PROVIDERS is not a JSON list of {id, name, type}` or `KIONGA_SSO_GROUP_ROLES maps "<group>" to unknown role "<role>"` | The value is not valid JSON, or a group maps to a role that does not exist. The valid roles are `admin`, `operator`, `engineer`, `user` and `viewer` |
 | Gateway exits with `requires KIONGA_LOCAL_PASSWORD` | `KIONGA_LOCAL_LOGIN=true` next to SSO needs an explicit break-glass password |
 | Gateway exits with `must be at least 16 characters and not a development default` | Production mode rejects a short or default break-glass password; set a long random `KIONGA_LOCAL_PASSWORD` (or `KIONGA_LOCAL_PASSWORD_FILE`) |
-| Local form says "Too many failed attempts for this account" | After 5 failures each attempt waits up to 60 s; wait, then use the correct password. Failures reset after 15 minutes or on success. Each gateway replica keeps its own count |
+| Local form says "Too many failed attempts for this account" | After 5 failures each attempt waits up to 60 s; wait, then use the correct password. Failures reset after 15 minutes or on success. All gateway replicas share one count in PostgreSQL |
+| Local sign-in returns `503` with `could not check sign-in attempts` | The gateway could not read or update the failed sign-in count, so it checked no password. Check that the gateway can reach PostgreSQL, then sign in again |
 | Local sign-in returns `503` with `could not create session` | The gateway could not store the session, so it issued none. Check that the gateway can reach PostgreSQL, then sign in again |
 | Sign-out returns `503` with `could not end the session` | The gateway could not revoke the session and kept the cookie. Check that the gateway can reach PostgreSQL, then sign out again |
 | A local session is signed out on some requests | On platform v0.2.1 and earlier with two or more gateway replicas, a local session is known only to the replica that issued it. Later releases store sessions in PostgreSQL |
@@ -310,6 +312,11 @@ and `/api/v1/me` reports `connector` and the latest `access_request` status.
     Local sessions in PostgreSQL, the two `503` answers for local sign-in and
     sign-out, and the application sign-in messages are not in platform v0.2.1
     or earlier.
+
+!!! info "Available in a later release"
+    The shared failed sign-in count and `could not check sign-in attempts`
+    are not in platform v0.2.3 or earlier. In those versions, each gateway
+    replica keeps its own count in memory.
 
 ## Related pages
 

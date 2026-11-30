@@ -254,8 +254,14 @@ attempts, each further attempt waits a doubling delay (1, 2, 4 seconds and so
 on, up to 60 seconds).
 
 **Fix.** Wait a minute and use the correct password. Failures are forgotten
-after 15 minutes, after a successful sign-in, or when the gateway restarts. Each
-gateway replica keeps its own count.
+15 minutes after the latest one, or after a successful sign-in. With
+PostgreSQL, all gateway replicas share one count, and a gateway restart doesn't
+reset it.
+
+!!! info "Available in a later release"
+    The shared count is not in platform v0.2.3 or earlier. In those versions,
+    each gateway replica keeps its own count, and a gateway restart forgets
+    it.
 
 ### The stack is broken after an update
 
@@ -456,7 +462,9 @@ and can reach PostgreSQL. See
 
 ### Local sign-in or sign-out returns `503`
 
-**Cause.** The gateway keeps local sessions in PostgreSQL. When it can't store
+**Cause.** The gateway keeps local sessions and the failed sign-in count in
+PostgreSQL. When it can't read or update the count, sign-in returns `503` with
+`could not check sign-in attempts` and checks no password. When it can't store
 a new session, sign-in returns `503` with `could not create session` and issues
 no session. When it can't revoke a session, sign-out returns `503` with `could
 not end the session` and keeps the cookie, so the session is not reported as
@@ -468,6 +476,9 @@ again.
 !!! info "Added in platform v0.2.2"
     In platform v0.2.1 and earlier, each gateway replica keeps local sessions
     in its own memory, and these two answers don't occur.
+
+!!! info "Available in a later release"
+    `could not check sign-in attempts` is not in platform v0.2.3 or earlier.
 
 ### A workspace is `Failed` with reason `StorageNotAllowed`
 

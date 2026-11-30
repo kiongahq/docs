@@ -30,13 +30,18 @@ storage, Redis, Kafka and MLflow. See [How Kionga works](how-it-works.md#where-d
 | **Agent session** | One conversation with an agent: turns, the current graph node, token usage and cost. |
 | **Tool** | A registered capability that agents can call, with a name, version, description and input schema. |
 | **Feature view** | A named group of features for an entity, with a schema, a time to live, and online materialization status. |
-| **Function** | A project-owned container workload with CPU and memory limits and HTTP, asynchronous, scheduled or Kafka trigger settings. On Kubernetes, Kionga runs it itself and scales it to zero, and the scheduled and Kafka settings have no effect. On Compose, it runs on an OpenFaaS gateway when one is configured, and OpenFaaS connectors act on those settings. |
+| **Function** | A project-owned container workload with CPU and memory limits and HTTP, asynchronous, scheduled or Kafka trigger settings. On Kubernetes, Kionga runs it itself, scales it to zero and runs its schedules as CronJobs, and Kafka triggers are refused. On Compose, it runs on an OpenFaaS gateway when one is configured, and OpenFaaS connectors act on those settings. |
 | **Application** | A service you deploy from an image or a public Git repository, served at `<name>.<your domain>` on Kubernetes, with health checks, autoscaling and sign-in or public access. See [Deploy applications](../guides/applications.md). |
 | **Connection** | A registered external service that Kionga health-checks. It stores a credential reference (`none` or `env:VARIABLE`), never the credential itself. |
 | **Access profile** | What an administrator grants a person: role, services, projects, storage buckets, compute and run quotas, and a suspension switch. |
 | **Access request** | A person's request for services, with a reason, reviewed in the administrator approval queue. |
 | **Policy** | A set of allow or deny statements on actions and resources, attached to users or groups. |
 | **Audit event** | An immutable record of a change: who did what, to which resource, and when. |
+
+!!! info "Available in a later release"
+    Function schedules on Kubernetes are not in platform v0.2.3 or deploy
+    v0.2.2 or earlier. In those versions, Kubernetes ignores a function's
+    schedule and Kafka settings.
 
 ## Connections and health
 
@@ -113,9 +118,9 @@ average latency, and the number of flagged events for fraud detection. See [Real
 
 Kionga manages functions end to end: the registry, quotas, triggers, invocation,
 audit, the console, and their use as pipeline steps. On Kubernetes, Kionga runs
-functions itself and scales them to zero when idle, and nothing runs a function
-on a schedule or from a Kafka topic; see
-[Run functions on Kubernetes](../guides/functions.md). On Compose and
+functions itself and scales them to zero when idle. It runs a function's
+schedules as CronJobs, and nothing calls a function from a Kafka topic; see
+[Triggers](../guides/functions.md#triggers). On Compose and
 single-server installs, functions run on an OpenFaaS gateway (or faasd) that an
 administrator provides and connects with `OPENFAAS_URL`. Until then, the
 **Functions** page shows `Runtime: Not configured`.

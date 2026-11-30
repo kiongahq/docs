@@ -115,6 +115,19 @@ A request that changes nothing writes no event. Read them with `GET /api/v1/audi
     The start and stop routes, and `defaults.agent_image` on `GET /api/v1/me`,
     are not in platform v0.2.1 or earlier.
 
+The audit log records the email address of the person who acted when their
+token carries one. A caller who isn't an `admin` or `operator` receives the
+actor of `pipeline_run` events presented the same way as a run's
+[`owner_subject`](#pipelines-and-logs): their own subject for their own events,
+the subject of the one access profile with that email address, or no actor.
+An `admin` or `operator` receives every event unchanged, and other events are
+unchanged for everyone.
+
+!!! info "Available in a later release"
+    Presenting the actor of `pipeline_run` events is not in platform v0.2.3 or
+    earlier. In those versions, every caller who can read the audit log
+    receives the actor's email address.
+
 ## Administration
 
 All routes in this section require the `admin` or `operator` role.
@@ -200,13 +213,13 @@ needs at least two. Administrators and operators are not subject to these checks
 
 | Method | Path | Access | Service | Purpose |
 | --- | --- | --- | --- | --- |
-| `GET` | `/api/v1/pipelines/runs` | read | `pipelines` | List runs (JSON array). Each run has `owner_subject` and `owner_label`. |
+| `GET` | `/api/v1/pipelines/runs` | read | `pipelines` | List runs (JSON array). Each run has `owner_subject` and `owner_label`, presented for the caller as described below. |
 | `GET` | `/api/v1/pipelines/runs/{id}` | read | `pipelines` | One run with its steps and logs, and `owner_label`. Logs are removed when `logs:Read` is denied. |
-| `POST` | `/api/v1/pipelines/submit` | write | `pipelines` | Start a run of the built-in pipeline (`name`) or a flow (`definition_id`), with `parameters` and optional `overrides` |
+| `POST` | `/api/v1/pipelines/submit` | write | `pipelines` | Start a run of the built-in pipeline (`name`) or a flow (`definition_id`), with `parameters` and optional `overrides`. The run is returned with `owner_label`. |
 | `POST` | `/api/v1/pipelines/preflight` | write | `pipelines` | Check a run's configuration without starting it |
-| `POST` | `/api/v1/pipelines/runs/{id}/cancel` | write | `pipelines` | Cancel a run, including in the engine |
-| `POST` | `/api/v1/pipelines/runs/{id}/retry` | write | `pipelines` | Retry a run |
-| `POST` | `/api/v1/pipelines/runs/{id}/steps` | reporting | | Report a step transition |
+| `POST` | `/api/v1/pipelines/runs/{id}/cancel` | write | `pipelines` | Cancel a run, including in the engine. The run is returned with `owner_label`. |
+| `POST` | `/api/v1/pipelines/runs/{id}/retry` | write | `pipelines` | Retry a run. The new run is returned with `owner_label`. |
+| `POST` | `/api/v1/pipelines/runs/{id}/steps` | reporting | | Report a step transition. The run is returned with `owner_label`. |
 | `POST` | `/api/v1/pipelines/runs/{id}/logs` | reporting | | Report log lines |
 | `GET` | `/api/v1/pipelines/definitions` | read | `pipelines` | List flows |
 | `POST` | `/api/v1/pipelines/definitions` | write | `pipelines` | Create a flow from JSON |
@@ -233,8 +246,9 @@ run at the same time. If the widest such group exceeds the user's grant, the
 request returns `403 resource_not_provisioned`. Steps that run one after another
 are not added together. See [Pipelines](../guides/pipelines.md).
 
-`owner_label` is a display name for `owner_subject`, resolved for each caller
-when the run is read:
+A run's owner is the subject of the person who started it. `owner_label` is a
+display name for `owner_subject`, resolved for each caller when the run is
+returned:
 
 | Caller | `owner_label` |
 | --- | --- |
@@ -245,8 +259,34 @@ when the run is read:
 When the owner has no access profile, or the profile has no email address,
 `owner_label` is `owner_subject`. A run without an owner has no `owner_label`.
 
+Runs started with earlier releases may store the email address of the person
+who started them as the owner. Kionga doesn't rewrite them. It presents such an
+owner when the run is read:
+
+| Caller | `owner_subject` | `owner_label` |
+| --- | --- | --- |
+| The owner (their token or profile email matches, ignoring case) | Their subject | Their email address |
+| Anyone else, when exactly one access profile has that email address | That profile's subject | As in the first table |
+| Otherwise, `admin` or `operator` | The stored email address | The stored email address |
+| Otherwise, anyone else | Left out | Left out |
+
+A new cancellation writes the run log line `Run cancelled by <subject>`. The
+same rule applies to the line `Run cancelled by <email>` that earlier releases
+wrote. When nobody can be named, the line reads `Run
+cancelled`. The run list, one run, the submit, cancel, retry and step report
+responses, and the `recent_runs` of `GET /api/v1/dashboard` all present runs
+this way.
+
 !!! info "Added in platform v0.2.2"
     `owner_label` is not in platform v0.2.1 or earlier.
+
+!!! info "Available in a later release"
+    Storing the subject as the owner, presenting older owners as above, and
+    `owner_label` on the submit, cancel, retry and step report responses are
+    not in platform v0.2.3 or earlier. In those versions, a run started from
+    the console or the API stores the email address of the person who started
+    it when the token carries one, and every caller who can read the run
+    receives it.
 
 ## Models
 
@@ -443,7 +483,7 @@ See [Status during a rebuild](../guides/applications.md#rebuild-status).
 | --- | --- | --- | --- | --- |
 | `GET` | `/api/v1/realtime` | read | `realtime` | Live statistics for the real-time examples |
 | `POST` | `/api/v1/realtime/{demo}` | reporting | | Report stream statistics |
-| `GET` | `/api/v1/functions` | read | `functions` | List functions and whether OpenFaaS is configured (on Kubernetes, `runtime` is `kubernetes`) |
+| `GET` | `/api/v1/functions` | read | `functions` | List functions and whether OpenFaaS is configured (on Kubernetes, `runtime` is `kubernetes`). `triggers` lists the triggers the install runs. |
 | `POST` | `/api/v1/functions` | write | `functions` | Deploy a function: `project_id`, `name`, `image`, optional `cpu`, `memory`, `env_vars`, `labels`, `annotations`, and on Kubernetes `replicas`, `scaling`, `visibility` and `run_as_user`. A deploy replaces the whole function. |
 | `DELETE` | `/api/v1/functions/{name}` | write | `functions` | Remove a function |
 | `POST` | `/api/v1/functions/{name}/invoke` | write | `functions` | Invoke a function with the request body as payload |
@@ -456,13 +496,20 @@ quota.
 On Kubernetes, `run_as_user` is the numeric user that the function runs as, from
 1 to 2147483647. `0` and values outside the range return `400 invalid_request`.
 A Compose install ignores the field. The `annotations` `schedule`, `topic` and
-`io.kionga.invocation` are saved with the function. On Kubernetes nothing acts
-on them, so a function never runs on a schedule or from a Kafka topic there. See
-[Run functions on Kubernetes](../guides/functions.md).
+`io.kionga.invocation` are saved with the function. On Kubernetes, each
+`schedule` expression runs as a CronJob, and a `topic` other than
+`cron-function`, `cron-function` without a schedule, an invalid schedule or
+more than 10 schedules return `422 unsupported_trigger`. On Compose, faasd receives the annotations. See
+[Triggers](../guides/functions.md#triggers).
 
 !!! info "Added in platform v0.2.2"
     `visibility` and `run_as_user` on functions are not in platform v0.2.1 or
     earlier.
+
+!!! info "Available in a later release"
+    Schedules on Kubernetes, `triggers` and `422 unsupported_trigger` are not
+    in platform v0.2.3 or earlier. In those versions, Kubernetes saves the
+    annotations and nothing acts on them.
 
 ## Engineering blog
 
