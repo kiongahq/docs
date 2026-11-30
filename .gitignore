@@ -20,7 +20,6 @@ __pycache__/
 .vale/styles/*
 !.vale/styles/config/
 scripts/node_modules/
-scripts/package-lock.json
 
 # Compiled documentation interface
 ui/node_modules/

@@ -26,7 +26,7 @@ docs-lint:           ## prose: Google developer documentation style via Vale (er
 	vale --minAlertLevel=error docs
 
 docs-diagrams:       ## every mermaid diagram parses (needs Node)
-	npm install --prefix scripts --no-audit --no-fund --silent
+	npm ci --prefix scripts --ignore-scripts --no-audit --no-fund --silent
 	node scripts/check_mermaid.mjs docs
 
 docs-test:           ## gate tests: reference checker and legacy URL redirects
