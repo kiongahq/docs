@@ -46,7 +46,47 @@ def test_ci_and_make_install_from_the_lockfile():
         assert "npm install --prefix scripts" not in text
 
 
-def test_the_checker_matches_the_site_mermaid_major():
-    site = re.search(r"mermaid@(\d+\.\d+\.\d+)", (REPO / "mkdocs.yml").read_text()).group(1)
-    pinned = json.loads((SCRIPTS / "package.json").read_text())["dependencies"]["mermaid"]
-    assert version(pinned)[0] == version(site)[0]
+MERMAID_MAJOR = 12
+SITE_SCRIPT = re.compile(r"^\s*- (https://\S*mermaid\S*)$", re.M)
+
+
+def site_mermaid():
+    """The one Mermaid script the published site loads, from mkdocs.yml."""
+    urls = SITE_SCRIPT.findall((REPO / "mkdocs.yml").read_text())
+    assert len(urls) == 1, f"expected one Mermaid script in extra_javascript, found {urls}"
+    match = re.fullmatch(r"https://unpkg\.com/mermaid@(\d+\.\d+\.\d+)/dist/mermaid\.min\.js", urls[0])
+    assert match, f"{urls[0]} must name an exact mermaid version"
+    return match.group(1)
+
+
+def checker_mermaid():
+    return json.loads((SCRIPTS / "package.json").read_text())["dependencies"]["mermaid"]
+
+
+def test_site_and_checker_run_mermaid_12():
+    # Mermaid 11 pulled in katex 0.16, open to GHSA-238p-pmpm-9mq7.
+    assert version(site_mermaid())[0] == MERMAID_MAJOR
+    assert version(checker_mermaid())[0] == MERMAID_MAJOR
+
+
+def test_the_checker_parses_with_the_release_the_site_renders():
+    # A Dependabot bump of scripts/ alone fails here until mkdocs.yml follows.
+    assert checker_mermaid() == site_mermaid()
+
+
+def test_katex_is_past_the_prototype_pollution_advisory():
+    lock = json.loads((SCRIPTS / "package-lock.json").read_text())["packages"]
+    katex = [entry["version"] for path, entry in lock.items() if path.endswith("node_modules/katex")]
+    assert katex, "mermaid should still bring katex"
+    for found in katex:
+        assert version(found) >= (0, 18, 2), f"katex {found} is open to GHSA-238p-pmpm-9mq7"
+
+
+def test_the_theme_keeps_the_classic_dagre_rendering():
+    # Mermaid 12 defaults to ELK, redux-color and neo; mermaid-theme.js styles
+    # the classic dagre output and diagram sources may not set config.
+    theme = (REPO / "docs/javascripts/mermaid-theme.js").read_text()
+    defaults = re.search(r"initialize\(Object\.assign\(\{([^}]*)\}, config,", theme)
+    assert defaults, "mermaid-theme.js must default the config before Material's"
+    pairs = dict(re.findall(r'(\w+):\s*"([^"]*)"', defaults.group(1)))
+    assert pairs == {"layout": "dagre", "theme": "default", "look": "classic"}

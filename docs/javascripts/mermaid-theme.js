@@ -50,7 +50,11 @@
   var initialize = mermaid.initialize.bind(mermaid);
   mermaid.initialize = function (config) {
     config = config || {};
-    initialize(Object.assign({}, config, {
+    /* Mermaid 12 lays diagrams out with ELK and paints them with the redux-color
+     * theme and neo look unless told otherwise. The Kionga styling above targets
+     * the classic dagre output, so keep that unless Material asks for something
+     * else. On Mermaid 11 these are already the defaults. */
+    initialize(Object.assign({ layout: "dagre", theme: "default", look: "classic" }, config, {
       themeCSS: (config.themeCSS || "") + css,
       flowchart: Object.assign({ nodeSpacing: 36, rankSpacing: 52, padding: 12, curve: "basis", wrappingWidth: 220 }, config.flowchart),
       sequence: Object.assign({ mirrorActors: false, wrap: true, width: 168, actorMargin: 44, boxMargin: 10, noteMargin: 12, messageMargin: 32 }, config.sequence),
