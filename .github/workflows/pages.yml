@@ -87,7 +87,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: {node-version: 22}
-      - run: npm install --prefix scripts --no-audit --no-fund
+      # The lockfile pins every package; install scripts never run.
+      - run: npm ci --prefix scripts --ignore-scripts --no-audit --no-fund
       - run: node scripts/check_mermaid.mjs docs
 
   references:
