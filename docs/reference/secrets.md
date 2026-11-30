@@ -10,7 +10,7 @@ where each secret lives in OpenBao, which role reads it, and the settings and
 commands that control it. For the model, see
 [Secrets management](../concepts/secrets-management.md) in Concepts.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2 and platform v0.2.3"
     The bundled OpenBao, `scripts/openbao-bootstrap.sh` and the chart values on
     this page are not in deploy v0.2.1 or earlier. The gateway key provider
     variables and `gateway rewrap` are not in platform v0.2.2 or earlier.

@@ -12,7 +12,7 @@ OpenBao Agent writes them as files. Services read each secret from the file
 named by `<NAME>_FILE`. For the model and the reasons behind it, see
 [Secrets management](../../concepts/secrets-management.md) in Concepts.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     The bundled OpenBao, External Secrets Operator and Reloader, the
     `secretStore.openbao` chart values and `scripts/openbao-bootstrap.sh` are not
     in deploy v0.2.1 or earlier. Check the [release notes](../../changelog.md) for

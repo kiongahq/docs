@@ -111,7 +111,7 @@ and the steps to start them. Each change writes the audit events
 or `workspace.start_superseded`, or the same four with `stop` in place of `start`.
 A request that changes nothing writes no event. Read them with `GET /api/v1/audit`.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     The start and stop routes, and `defaults.agent_image` on `GET /api/v1/me`,
     are not in platform v0.2.1 or earlier.
 
@@ -245,7 +245,7 @@ when the run is read:
 When the owner has no access profile, or the profile has no email address,
 `owner_label` is `owner_subject`. A run without an owner has no `owner_label`.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     `owner_label` is not in platform v0.2.1 or earlier.
 
 ## Models
@@ -285,7 +285,7 @@ gateway's `MLFLOW_URL` names. Its error responses are:
 
 See [Read a model's input example](../guides/models-serving.md#input-example).
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     The `input-example` route is not in platform v0.2.1 or earlier.
 
 ## Agents and tools
@@ -396,7 +396,7 @@ holds the projects the connection is shared with that the caller can reach, and
 never a project outside the caller's own scope. It is a `read` route of the
 `langflow` service.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     `PUT /api/v1/connections/{id}`, `409 connection_changed` and `project_ids`
     are not in platform v0.2.1 or earlier. In those versions a PostgreSQL
     install also accepts a second connection with a name that is in use.
@@ -432,7 +432,7 @@ The `status` of an application whose Git source is building is `pending`, and
 `ready` means that the running pods are the build of the current configuration.
 See [Status during a rebuild](../guides/applications.md#rebuild-status).
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     `run_as_user`, the log cursor and the rebuild status are not in platform
     v0.2.1 or earlier. In those versions the event `id` is an RFC 3339
     timestamp.
@@ -460,7 +460,7 @@ A Compose install ignores the field. The `annotations` `schedule`, `topic` and
 on them, so a function never runs on a schedule or from a Kafka topic there. See
 [Run functions on Kubernetes](../guides/functions.md).
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     `visibility` and `run_as_user` on functions are not in platform v0.2.1 or
     earlier.
 

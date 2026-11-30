@@ -41,7 +41,7 @@ and prints the bootstrap commands on the first start. A `.env` without the line
 keeps every secret in `.env`, as before. See
 [OpenBao on Compose and a single server](operations/secrets/compose-and-single-server.md).
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     `KIONGA_SECRETS` and the bundled OpenBao are not in deploy v0.2.1 or
     earlier.
 

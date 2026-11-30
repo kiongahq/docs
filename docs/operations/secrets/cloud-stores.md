@@ -16,7 +16,7 @@ so with a cloud store the gateway keeps `KIONGA_CREDENTIAL_KEY` as a secret
 file. An existing install that already uses a cloud store keeps it:
 `secretStore.openbao.enabled` is off unless your values turn it on.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     The `secretStore.openbao` values and `install.sh --skip openbao` are not in
     deploy v0.2.1 or earlier. With that release, a cloud store works without
     them.

@@ -64,7 +64,7 @@ An administrator or operator can start or stop another person's workspace with
 the API. See the workspace routes in
 [Identity, access and settings](../reference/api.md#identity-access-and-settings).
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     Platform v0.2.1 and earlier have no **Start** or **Stop** button. In those
     versions the panel shows an unavailable workspace as a disabled button with
     its state, such as `JupyterLab: offline`. The hover text of the button says

@@ -10,7 +10,7 @@ in OpenBao instead and let External Secrets Operator (ESO) create the Secrets.
 When a value changes in OpenBao, ESO updates the Secret, and the operator rolls
 the workload because it hashes the Secret's data into the pods.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     The workload SecretStore (`secretStore.openbao.workspace`) and
     `deploy/helm/externalsecret-workload.example.yaml` are not in deploy v0.2.1
     or earlier.

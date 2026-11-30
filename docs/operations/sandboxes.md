@@ -70,7 +70,7 @@ them. With the settings off, it runs only the gateway and Caddy.
    with the same ownership and mode as the other secret files. See
    [Deploy on a single server](public-vm.md).
 
-    !!! info "Available in a later release"
+    !!! info "Added in deploy v0.2.2"
         The bundled OpenBao is not in deploy v0.2.1 or earlier.
 
     | File | Value |

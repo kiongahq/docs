@@ -90,7 +90,7 @@ return credentials. **Save and test** replaces the
 connection with `PUT /api/v1/admin/storage-connections/{id}` and then runs the
 test, so the **Health** column shows the result of the change.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     **Edit** and the **Register storage** action on the **Langflow** page are
     not in platform v0.2.1 or earlier. With those versions, change a connection
     with `PUT /api/v1/admin/storage-connections/{id}`, using the same fields as

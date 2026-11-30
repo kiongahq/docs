@@ -451,7 +451,7 @@ that works once, for 60 seconds, for that application only. The messages are:
 and can reach PostgreSQL. See
 [Sign-in for single sign-on applications](../guides/applications.md#application-sign-in).
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     Sign-in on an application's host is not in platform v0.2.1 or earlier.
 
 ### Local sign-in or sign-out returns `503`
@@ -465,7 +465,7 @@ ended while it is still valid.
 **Fix.** Check that the gateway can reach PostgreSQL, then sign in or sign out
 again.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     In platform v0.2.1 and earlier, each gateway replica keeps local sessions
     in its own memory, and these two answers don't occur.
 
@@ -480,9 +480,9 @@ allowlist; see [Tenant storage on Kubernetes](external-storage.md#tenant-storage
 
 ## Secrets and OpenBao
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2 and platform v0.2.3"
     The bundled OpenBao and the messages below are not in deploy v0.2.1 or
-    earlier. Transit messages need a platform release after v0.2.2.
+    earlier. The transit messages are not in platform v0.2.2 or earlier.
 
 ### OpenBao is sealed
 

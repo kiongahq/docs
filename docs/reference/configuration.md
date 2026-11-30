@@ -114,7 +114,7 @@ gateway uses the local JSON file, sessions stay in the memory of the one
 gateway process. Failed attempts are counted in each replica's memory, so with
 several replicas the throttle applies per replica.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     In platform v0.2.1 and earlier, every local session stays in the memory of
     the gateway replica that issued it. With two or more replicas, requests
     that reach another replica are signed out, and signing out reaches one
@@ -148,7 +148,7 @@ browser session.
 | `METRICS_PORT` | *(unset)* | Port for a separate metrics listener |
 | `KIONGA_BLOG_MEDIA_BACKEND` | `s3` | Blog image storage; with `s3`, set `KIONGA_BLOG_MEDIA_S3_ENDPOINT`, `KIONGA_BLOG_MEDIA_S3_ACCESS_KEY`, `KIONGA_BLOG_MEDIA_S3_SECRET_KEY`, `KIONGA_BLOG_MEDIA_BUCKET` (`kionga-blog-media`) and optionally `KIONGA_BLOG_MEDIA_S3_REGION` |
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.3"
     `KIONGA_KEY_PROVIDER`, the `OPENBAO_*` variables and `KIONGA_SIGNING_KEY`
     are not in platform v0.2.2 or earlier.
 
@@ -503,7 +503,7 @@ The Helm chart delivers `config.MLFLOW_URL` to the gateway and the operator in
 one shared configuration file. When MLflow needs a token, give `MLFLOW_TOKEN`
 to both components as a secret.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.1 and platform v0.2.2"
     The gateway does not read `MLFLOW_URL` or `MLFLOW_TOKEN` in platform v0.2.1
     or earlier. The Compose stack in deploy v0.2.0 and earlier does not set
     `MLFLOW_URL` on the gateway.

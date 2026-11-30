@@ -16,13 +16,12 @@ account, and your data is stored there.
 If you run Kionga yourself, nothing on this page applies, and you can skip it.
 For the self-managed install, see [Deploy on Kubernetes](managed-kubernetes.md).
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.1"
     The access grant (`operations.access`) and the support bundle script are
-    part of the chart changes that come after deploy v0.2.0. This page describes
-    them as designed. Check the [release notes](../changelog.md) for the release
-    that includes them before you rely on them. Prices, service levels,
-    response times, certifications and contract terms are not part of this
-    documentation. They are agreed in the contract.
+    not in deploy v0.2.0 or earlier.
+
+Prices, service levels, response times, certifications and contract terms are
+not part of this documentation. They are agreed in the contract.
 
 ## Before you begin
 

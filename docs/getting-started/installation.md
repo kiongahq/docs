@@ -196,7 +196,7 @@ notebooks and workbench settings live in named container volumes
 `langflow-data`, and with OpenBao `openbao-data`), so they survive restarts. To back them up, see
 [Back up local data](../operations/local.md#back-up-local-data).
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     The bundled OpenBao and its `openbao-data` volume are not in deploy v0.2.1 or
     earlier.
 

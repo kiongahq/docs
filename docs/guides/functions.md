@@ -23,13 +23,11 @@ The API and the commands are the same in both cases, so a client doesn't change.
 | Cron and Kafka triggers | Not available. The settings are recorded, and nothing acts on them. | OpenFaaS connectors |
 | Asynchronous calls | Run in the gateway, with no queue | OpenFaaS queue |
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.1 and platform v0.2.2"
     Functions run on Kubernetes with platform v0.2.1, but the chart in deploy
-    v0.2.0 doesn't install the resource definitions or set the variables they
-    need. Calls to a function also need a gateway and operator alignment, which
-    sends each call to the address the operator reports for the function.
-    Until a later release, treat this page as the behavior to expect after
-    those changes.
+    v0.2.0 or earlier doesn't install the resource definitions or set the
+    variables they need. Sending each call to the address the operator reports
+    for the function is not in platform v0.2.1 or earlier.
 
 ## Before you begin
 
@@ -98,7 +96,7 @@ The API and the commands are the same in both cases, so a client doesn't change.
     deploy that should keep them. The SDK's `deploy_function` takes all three
     as keyword arguments.
 
-    !!! info "Available in a later release"
+    !!! info "Added in platform v0.2.2 and SDK v0.3.3"
         `visibility` and `run_as_user` on functions are not in platform v0.2.1
         or earlier, and the SDK's `visibility`, `labels` and `run_as_user`
         arguments are not in SDK v0.3.2 or earlier.

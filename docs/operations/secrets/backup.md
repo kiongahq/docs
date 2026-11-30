@@ -9,7 +9,7 @@ users' stored credentials. This guide shows you how to take a Raft snapshot,
 where to keep it, and how to restore it. A snapshot is the supported backup:
 do not copy the data volume of a running server.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     The bundled OpenBao is not in deploy v0.2.1 or earlier, and neither are the
     `snapshot` and `restore` commands of `scripts/openbao-bootstrap.sh`.
 

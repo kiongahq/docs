@@ -122,7 +122,7 @@ reference.
 2. Test it again, because saving resets its health to `configured`. In the
    console, **Save and test** runs the test for you.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     In platform v0.2.1 and earlier, the console has no **Edit** button for a
     feature store. Use the API, or remove the store and connect it again.
 

@@ -217,7 +217,7 @@ examples.
 `GET /api/v1/iam/catalog` returns this catalog from your running Kionga, and
 `GET /api/v1/iam/explain` explains any single decision.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     Editing a connection, which `infra:Provision` also governs, is not in
     platform v0.2.1 or earlier.
 

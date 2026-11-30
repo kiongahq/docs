@@ -167,7 +167,7 @@ An administrator sets the key that encrypts connected Hugging Face tokens.
     never holds it; see
     [Keep the credential key in OpenBao transit](../operations/secrets/credential-key.md).
 
-    !!! info "Available in a later release"
+    !!! info "Added in deploy v0.2.2 and platform v0.2.3"
         The bundled OpenBao is not in deploy v0.2.1 or earlier, and the transit
         key provider is not in platform v0.2.2 or earlier.
 3. Recreate the gateway.

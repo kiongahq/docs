@@ -51,7 +51,7 @@ cluster administrators or hostile code; see
     Complete the [production readiness checklist](production-operations.md)
     before you admit users.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     The bundled OpenBao is not in deploy v0.2.1 or earlier. With that release,
     you deliver secret files on a single server and use a cloud secret store or
     your own Secrets on Kubernetes.
