@@ -224,7 +224,7 @@ passes run parameters through unchecked, with a preflight warning.
       same labels: `Manual`, `Schedule`, `API`, `Event` or `Retry`.
     - A run that has no recorded owner or trigger shows `Unknown`.
 
-    !!! info "Available in a later release"
+    !!! info "Added in platform v0.2.2"
         In platform v0.2.1 and earlier, the run dialog shows neither an owner
         nor a trigger, and the **Trigger** column shows the stored value, for
         example `manual`. The API's `owner_label` field, which carries the

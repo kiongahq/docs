@@ -193,7 +193,7 @@ kionga apps update billing --max-replicas 6 --env LOG_LEVEL=debug --wait
 The form sends the whole configuration. An empty **Run as user ID** means the
 image's own user, so clearing the field removes a user that was set.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     The **Edit** form and `run_as_user` are not in platform v0.2.1 or earlier.
     In those versions, change an application with the CLI, the Python client
     or the API.
@@ -295,7 +295,7 @@ Rules:
 - An administrator must update the Kionga resource definitions before anyone
   uses the field; see [Turn applications on](#enable).
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2 and SDK v0.3.3"
     `run_as_user`, the two reasons and the **Run as user ID** field are not in
     platform v0.2.1 or earlier, and the CLI options and the Python argument
     are not in SDK v0.3.2 or earlier. In those versions, an image that runs as
@@ -340,7 +340,7 @@ gateway replica shares that record, so no extra service or setting is needed. If
 the gateway can't record the use, it refuses the link with `503` and the message
 `Sign-in is temporarily unavailable. Open the application again.`
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     Sign-in on the application's host, with its single-use links, is not in
     platform v0.2.1 or earlier.
 
@@ -424,7 +424,7 @@ application stays reachable.
 that waits for `ready` after an update, such as `--wait`, returns only when the
 new build is running.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     In platform v0.2.1 and earlier, an application whose previous build is
     healthy reads `ready` while a rebuild runs and after a rebuild fails, and
     a redeploy restarts the pods of the previous build before the new build
@@ -464,7 +464,7 @@ you connected, is read from the time the stream first opened. `since` also
 accepts an RFC 3339 timestamp, and every pod then skips lines at or before it.
 A value that is neither a cursor nor a timestamp returns `400 invalid_request`.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     In platform v0.2.1 and earlier, the `id` is an RFC 3339 timestamp, and a
     resumed stream can repeat or miss lines that share a timestamp.
 

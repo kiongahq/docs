@@ -9,7 +9,7 @@ the new value to the services that read it. `scripts/openbao-bootstrap.sh seed`
 writes values without printing them: they travel to OpenBao on standard input,
 never in command arguments or output.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     `scripts/openbao-bootstrap.sh` and the bundled OpenBao are not in deploy
     v0.2.1 or earlier.
 

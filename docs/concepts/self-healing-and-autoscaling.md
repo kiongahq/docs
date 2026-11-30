@@ -104,7 +104,7 @@ in a Dockerfile), or set the workload's
 that the image can run as. A refused image makes the workload `Failed` with the
 reason `ImageRunsAsRoot` or `ImageUserNotNumeric`.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     `run_as_user` and the two reasons are not in platform v0.2.1 or earlier. In
     those versions the image must set the numeric user itself, and a refused
     image shows only as a rollout that doesn't finish.
@@ -123,7 +123,7 @@ The console and the API show a simpler status for an application or function:
 `ready`, `scaled-to-zero`, `pending` or `failed`. `Building`, `Progressing` and
 `Degraded` all appear as `pending`, with the phase and its reason in the message.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     In platform v0.2.1 and earlier, `Building` covers only the first build. A
     workload whose previous build is healthy stays `Ready` while a rebuild runs
     and after a rebuild fails. See

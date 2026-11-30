@@ -11,7 +11,7 @@ OpenBao is bundled with every way to run Kionga. Cloud secret stores remain an
 option on Kubernetes. This page explains the model. The steps are in
 [Secrets management](../operations/secrets/index.md) under Deploy and operate.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2 and platform v0.2.3"
     The bundled OpenBao, External Secrets Operator and Reloader, the
     `secretStore.openbao` chart values and `scripts/openbao-bootstrap.sh` are not
     in deploy v0.2.1 or earlier. The gateway's OpenBao key provider

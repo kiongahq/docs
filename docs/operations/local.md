@@ -174,7 +174,7 @@ Kionga's full end-to-end smoke test on those hosts.
     `make -C deploy local-up SECRETS=openbao`; see
     [OpenBao on Compose and a single server](secrets/compose-and-single-server.md#use-openbao-with-the-local-stack).
 
-    !!! info "Available in a later release"
+    !!! info "Added in deploy v0.2.2"
         `SECRETS=openbao` is not in deploy v0.2.1 or earlier.
 
     To also rebuild images whose sources changed, run

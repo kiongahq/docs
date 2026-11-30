@@ -94,7 +94,7 @@ them through the API or the SDK.
     The gateway does not apply the default itself: a request without an image
     returns `422` with the code `validation_error`.
 
-    !!! info "Available in a later release"
+    !!! info "Added in platform v0.2.2"
         In platform v0.2.1 and earlier, the **Image** field is always empty.
 
 === "API"

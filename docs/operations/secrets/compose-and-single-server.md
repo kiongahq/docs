@@ -12,7 +12,7 @@ it renders, and writes each secret to a file. The services read
 `<NAME>_FILE`. This guide shows you how to set it up, and what happens to an
 install you already run.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     The bundled OpenBao, the `secrets` block of `deployment.json`,
     `make local-up SECRETS=openbao` and `KIONGA_SECRETS` are not in deploy v0.2.1
     or earlier. Check the [release notes](../../changelog.md) for the deploy

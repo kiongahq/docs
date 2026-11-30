@@ -98,7 +98,7 @@ The API and the commands are the same in both cases, so a client doesn't change.
     deploy that should keep them. The SDK's `deploy_function` takes all three
     as keyword arguments.
 
-    !!! info "Available in a later release"
+    !!! info "Added in platform v0.2.2 and SDK v0.3.3"
         `visibility` and `run_as_user` on functions are not in platform v0.2.1
         or earlier, and the SDK's `visibility`, `labels` and `run_as_user`
         arguments are not in SDK v0.3.2 or earlier.

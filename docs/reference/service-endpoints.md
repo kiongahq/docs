@@ -103,7 +103,7 @@ A refused change saves nothing. If someone edits a connection while you test or
 activate it, the test or activation returns `409 connection_changed`, so a
 result is never recorded for a target that was not checked. Try again.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     Editing a connection is not in platform v0.2.1 or earlier. In those
     versions, create a new connection instead.
 

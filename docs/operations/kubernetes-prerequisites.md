@@ -31,7 +31,7 @@ You need each add-on only for the features you turn on:
     add-ons yourself, apply the resource definitions from the platform
     release, and set the variables named on each page.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     The OpenBao, External Secrets Operator and Reloader steps of `install.sh`
     are not in deploy v0.2.1 or earlier.
 

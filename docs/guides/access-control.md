@@ -67,7 +67,7 @@ the caller, and every policy attached to a group the caller belongs to.
    enter any **Granted buckets**.
 5. Click **Save access**.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     The **Role** list in platform v0.2.1 and earlier offers only `user`,
     `viewer`, `operator` and `admin`. To give the `engineer` role with those
     versions, call `PUT /api/v1/admin/users/{subject}`.
@@ -193,7 +193,7 @@ scoped per principal at evaluation time.
 Models, agents, functions, storage and the catalog are governed by the coarse
 gate plus project assignment; they have no policy actions yet.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     Editing a connection, which `infra:Provision` also governs, is not in
     platform v0.2.1 or earlier.
 

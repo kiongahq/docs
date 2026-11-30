@@ -10,7 +10,7 @@ Secrets Operator (ESO) then creates the platform Secrets from OpenBao, and
 Reloader rolls the pods when a value changes. It replaces the secret manager
 steps of [Deploy on Kubernetes](../managed-kubernetes.md#install-the-chart).
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     The OpenBao, External Secrets Operator and Reloader steps of
     `helm/prerequisites/install.sh`, `scripts/openbao-bootstrap.sh` and the
     `secretStore.openbao` chart values are not in deploy v0.2.1 or earlier. Check

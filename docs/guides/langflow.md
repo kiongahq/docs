@@ -50,7 +50,7 @@ An administrator can select **Register** in the **Project datasets** section of 
 
 The **Registered storage** section of the **Langflow** page lists the object storage connections that a project can use. When you select a project in the console, the section lists only the connections shared with that project. An administrator or operator selects **Register storage** to open the **Connect object storage** dialog, the same dialog that **Add object storage** opens under **Platform > Object storage connections**, and **Save and test** saves the connection and checks it. The dialog fills in **Allowed project IDs** with the project you selected in the console. A connection is visible only to the projects listed in **Allowed project IDs**, which is `allowed_projects` in the API, and an empty list makes it visible to no project. To change a connection later, select **Edit** in its row under **Platform > Object storage connections**; the **Secret reference** field shows the stored `env:VARIABLE` reference, and credentials are never returned. The Langflow components call `GET /api/v1/registered-storage` and its object routes through the gateway; the response contains source IDs, names, buckets and `project_ids`, never endpoints or secret references. `project_ids` lists the projects a connection is shared with that you can reach. The gateway resolves the source credential for each request, signs S3 reads, and caps text previews at 64 KiB. This also supports external S3-compatible data sources without entering credentials in a flow. For the fields, see [Connect external object storage](../operations/external-storage.md).
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     In platform v0.2.1 and earlier, the **Registered storage** section is read-only and the console cannot edit a saved connection. Register a connection with **Add object storage** under **Platform > Object storage connections**. To change one, call `PUT /api/v1/admin/storage-connections/{id}`. In those versions the response has no `project_ids`, and the section lists every connection that you can use, whichever project you select.
 
 ## Capture a flow
@@ -89,7 +89,7 @@ To report GPU utilization:
 
 Keep the Prometheus endpoint on a trusted internal network. When it is absent or has no samples, `gpu_utilization_available` is `false` instead of reporting zero. The gateway reports a sample only when `KIONGA_GPU_METRICS_URL` is set and Prometheus returns exactly one valid sample for the agent's pods, a percentage from 0 to 100.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     In platform v0.2.1 and earlier, the **Resource usage** column does not show GPU utilization. Read it with `GET /api/v1/agents/{id}/metrics`.
 
 ## Configure project knowledge bases

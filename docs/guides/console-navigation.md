@@ -130,7 +130,7 @@ active runtime can't change, and Kionga checks a new address or credential
 before it saves it; see
 [Register connections in the console](../reference/service-endpoints.md#register-connections-in-the-console).
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     Editing a connection is not in platform v0.2.1 or earlier.
 
 Kionga refuses to switch while any pipeline run is queued or running, so a run

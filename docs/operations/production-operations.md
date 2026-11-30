@@ -124,7 +124,7 @@ runtime the same `KIONGA_INTERNAL_TOKEN` as the gateway.
   generated code need a separately reviewed sandbox and egress policy. Agent teams
   have their own [sandboxes](sandboxes.md), which have no network.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2 and platform v0.2.3"
     The OpenBao key provider (`KIONGA_KEY_PROVIDER`, `KIONGA_SIGNING_KEY`) and
     `gateway rewrap` are not in platform v0.2.2 or earlier. The bundled
     OpenBao is not in deploy v0.2.1 or earlier.

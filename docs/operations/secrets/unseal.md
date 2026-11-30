@@ -17,7 +17,7 @@ What a sealed OpenBao does to Kionga depends on where it runs:
 | Single server | `public-up.sh` stops before the platform and prints the unseal command. The secret files are not rendered. |
 | Compose (`make local-up SECRETS=openbao`) | Nothing to do: the local stack keeps the key file in `.local-state/openbao` and unseals on every start. This is right for a laptop only. |
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     The bundled OpenBao and `scripts/openbao-bootstrap.sh` are not in deploy
     v0.2.1 or earlier.
 

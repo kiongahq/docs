@@ -306,7 +306,7 @@ and `/api/v1/me` reports `connector` and the latest `access_request` status.
 | An application shows `Sign-in is temporarily unavailable. Open the application again.` (`503`) | The gateway could not record the sign-in link as used, so it refused it. Check that the gateway can reach PostgreSQL, then open the application again |
 | SSO works on this machine but not from another | Ports bind to `127.0.0.1` by default, and the browser is sent to `localhost`. Set `KIONGA_BIND_ADDRESS`, `KIONGA_GATEWAY_URL`, and `DEX_ISSUER` as in [Network exposure](local.md#network-exposure) |
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2"
     Local sessions in PostgreSQL, the two `503` answers for local sign-in and
     sign-out, and the application sign-in messages are not in platform v0.2.1
     or earlier.

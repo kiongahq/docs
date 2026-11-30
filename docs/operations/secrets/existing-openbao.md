@@ -10,7 +10,7 @@ your own procedures. Kionga's bootstrap script configures what Kionga needs in i
 the KV engine, the transit key, Kubernetes auth, and one policy and role per
 consumer.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     `scripts/openbao-bootstrap.sh`, the `--skip openbao` option and the
     `secretStore.openbao` chart values are not in deploy v0.2.1 or earlier.
 

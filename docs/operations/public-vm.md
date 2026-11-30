@@ -68,7 +68,7 @@ secret manager or configuration management:
 Back up `KIONGA_CREDENTIAL_KEY` with your recovery plan. Replacing it makes
 previously stored personal credentials unreadable.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     The bundled OpenBao and the `secrets` block of `deployment.json` are not in
     deploy v0.2.1 or earlier. With deploy v0.2.1, deliver the files yourself as
     in step 5. A deployment file without a `secrets` block keeps delivering its

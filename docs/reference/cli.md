@@ -187,7 +187,7 @@ with the `not_configured` reply and its steps.
 `--run-as-user` included. A followed log stream resumes after a dropped
 connection without repeating or missing lines, and ends with status 0 on Ctrl-C.
 
-!!! info "Available in a later release"
+!!! info "Added in SDK v0.3.3"
     `--follow`, `--since`, `--run-as-user`, `--no-run-as-user` and the
     `internal` visibility are not in SDK v0.3.2 or earlier. To follow logs with
     those versions, use the

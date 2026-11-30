@@ -419,7 +419,7 @@ goes back to the gateway's default, so pass `visibility`, `labels` and
 (the gateway's default, with no host), `sso` or `public`. `run_as_user` applies
 on Kubernetes only.
 
-!!! info "Available in a later release"
+!!! info "Added in SDK v0.3.3"
     These are not in SDK v0.3.2 or earlier: `follow_application_logs`,
     `run_as_user` and `kionga.CLEAR`, the `internal` visibility, and
     `visibility` and `labels` on `deploy_function`. SDK v0.3.2 accepts

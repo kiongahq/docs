@@ -100,7 +100,7 @@ creates the Kubernetes Secrets from them:
 | `kionga-storage` | `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `KIONGA_INTERNAL_TOKEN` | `storage`, `shared` |
 | `kionga-tracing` | `TRACE_PROXY_KEYS` | `tracing` |
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2"
     OpenBao as the default store, with `secretStore.openbao` in the chart and
     the OpenBao steps of `install.sh`, is not in deploy v0.2.1 or earlier. With
     deploy v0.2.1, use a cloud secret store or create the Secrets yourself.

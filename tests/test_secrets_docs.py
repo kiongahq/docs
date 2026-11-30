@@ -30,6 +30,8 @@ DOCS = REPO / "docs"
 REFERENCE = DOCS / "reference" / "secrets.md"
 KUBERNETES_PAGE = DOCS / "operations" / "secrets" / "kubernetes.md"
 LATER = '!!! info "Available in a later release"'
+# A shipped notice names the release: !!! info "Added in deploy v0.2.2".
+RELEASE_NOTICE = re.compile(r'!!! info "(?:Available in a later release|Added in [^"]+)"')
 
 
 def sibling(relative):
@@ -337,12 +339,13 @@ UNRELEASED = ("OpenBao", "openbao", "KIONGA_KEY_PROVIDER", "rewrap")
 
 
 @pytest.mark.parametrize("page", pages(), ids=lambda p: p.relative_to(DOCS).as_posix())
-def test_unreleased_features_are_marked(page):
+def test_release_dependent_features_are_marked(page):
+    """A page that uses the OpenBao features says which release has them."""
     text = page.read_text()
     used = [token for token in UNRELEASED if token in text]
     if not used:
         return
-    assert LATER in text, f"uses {used} without the {LATER} notice"
+    assert RELEASE_NOTICE.search(text), f"uses {used} without a release notice"
 
 
 NEVER_PUBLISHED = (
