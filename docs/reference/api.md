@@ -498,8 +498,8 @@ On Kubernetes, `run_as_user` is the numeric user that the function runs as, from
 A Compose install ignores the field. The `annotations` `schedule`, `topic` and
 `io.kionga.invocation` are saved with the function. On Kubernetes, each
 `schedule` expression runs as a CronJob, and a `topic` other than
-`cron-function`, an invalid schedule or more than 10 schedules return `422
-unsupported_trigger`. On Compose, faasd receives the annotations. See
+`cron-function`, `cron-function` without a schedule, an invalid schedule or
+more than 10 schedules return `422 unsupported_trigger`. On Compose, faasd receives the annotations. See
 [Triggers](../guides/functions.md#triggers).
 
 !!! info "Added in platform v0.2.2"
