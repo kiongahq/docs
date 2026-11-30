@@ -126,7 +126,9 @@ How it works:
     ```
 
     The Job is named `<release>-rewrap-<mode>-<jobDir>`. A dry run changes
-    nothing. It ends with a line such as
+    no stored credential. It still creates its `jobDir` and writes
+    `progress.log`, `report.md` and `before_after.csv` there. It ends with a
+    line such as
     `credential rewrap: 12 records, 12 to convert, counts map[would-convert:12]`.
     Reports hold formats and counts only, never tokens.
 
@@ -185,8 +187,10 @@ How it works:
 6. **Read the report and keep a copy.** A `report` run prints the folder's
    listing and `report.md` from the claim. It uses a small image with a shell
    (default: the chart's pinned `applications.build.image`, or
-   `credentialRewrap.reader.image`), with no database or OpenBao access and no
-   network. `reader.holdSeconds` keeps its pod running so you can copy the
+   `credentialRewrap.reader.image`) that needs `/bin/sh`, `ls`, `cat`,
+   `basename` and `sleep`, plus `tar` for `kubectl cp`. It mounts the claim
+   read-only and nothing else: no database or OpenBao credentials. With
+   `networkPolicy.enabled`, a deny-all NetworkPolicy also cuts its network. `reader.holdSeconds` keeps its pod running so you can copy the
    whole folder out:
 
     ```yaml
@@ -267,7 +271,7 @@ back.
 | The apply Job fails with `rewrap: snapshot would exceed the backfill limits: N rows, about B bytes (limits ...); ask the operator to approve the larger run, then rerun gateway rewrap --apply with --max-rows R --max-bytes S` | More than `maxRows` records (default 100,000) or `maxBytes` bytes (default 104,857,600) would change. Nothing was written | Once the larger run is approved, set `credentialRewrap.maxRows` to `R` and `maxBytes` to `S` with a new `jobDir`, as in step 5 |
 | A rewrap Job fails with `create job directory /var/lib/kionga/credential-rewrap/<jobDir> ...: file exists` | An earlier run used that `jobDir` | Set a new `jobDir` |
 | An upgrade fails with `field is immutable` on a `<release>-rewrap-...` Job | A rewrap Job is still rendered, and the upgrade changes the gateway image or configuration, or the same `mode` and `jobDir` with other values | Set `credentialRewrap.enabled: false`, upgrade, then make the change. To rerun a step, use a new `jobDir` |
-| Helm fails with `preflight: credentialRewrap.mode=restore reads PersistentVolumeClaim kionga-credential-rewrap, which does not exist in kionga-system` | `restore` and `report` read the claim that `dry-run` and `apply` create, and it is missing | Run `dry-run` or `apply` first, or name your claim in `credentialRewrap.storage.existingClaim` |
+| Helm fails with `preflight: credentialRewrap.mode=restore reads PersistentVolumeClaim kionga-credential-rewrap, which does not exist in kionga-system. Run dry-run or apply first; they create it.` | `restore` and `report` read the claim that `dry-run` and `apply` create, and it is missing | Run `dry-run` or `apply` first, or name your claim in `credentialRewrap.storage.existingClaim` |
 | `rewrap restore: open .../applied.jsonl: no such file or directory` | That `jobDir` was a dry run, or an apply run that changed nothing | Use the `jobDir` of the apply run that changed records |
 
 ## Related pages

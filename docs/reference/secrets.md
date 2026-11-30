@@ -122,7 +122,7 @@ gateway's environment, Secret mounts, service account and network access. See
 | Value | Default | Purpose |
 | --- | --- | --- |
 | `credentialRewrap.enabled` | `false` | Render the Job. Turn it off before an upgrade that changes the gateway: a Job's pod template cannot change |
-| `credentialRewrap.mode` | `dry-run` | `dry-run` reports what would change. `apply` takes the snapshot, then converts. `restore` puts back what the `apply` run in `jobDir` replaced. `report` prints `jobDir`'s listing and `report.md`, with no database or OpenBao access |
+| `credentialRewrap.mode` | `dry-run` | `dry-run` reports what would change. `apply` takes the snapshot, then converts. `restore` puts back what the `apply` run in `jobDir` replaced. `report` prints `jobDir`'s listing and `report.md`, with no database or OpenBao credentials |
 | `credentialRewrap.jobDir` | *(empty, required)* | The run's folder on the volume, at `/var/lib/kionga/credential-rewrap/<jobDir>`: 1 to 32 lowercase letters, digits or inner hyphens. `dry-run` and `apply` create it and stop if it exists; `restore` and `report` read it |
 | `credentialRewrap.storage.existingClaim` | *(empty)* | A PersistentVolumeClaim you created. Empty: the chart creates `<release>-credential-rewrap` and keeps it when the feature is off or the release is uninstalled |
 | `credentialRewrap.storage.storageClass` | *(empty: `storageClass`)* | Storage class of the claim the chart creates |
@@ -130,7 +130,7 @@ gateway's environment, Secret mounts, service account and network access. See
 | `credentialRewrap.maxRows` | `0` (the command's default, 100000) | With `apply`, passed as `--max-rows`. Raise it only after approving a larger run |
 | `credentialRewrap.maxBytes` | `0` (the command's default, 104857600) | With `apply`, passed as `--max-bytes` |
 | `credentialRewrap.activeDeadlineSeconds` | `0` (no deadline) | Stop the Job after this many seconds. A deadline can stop `apply` part way; `restore` undoes it |
-| `credentialRewrap.reader.image` | *(empty: `applications.build.image`)* | With `report`, an image with `/bin/sh`, `cat` and `tar` |
+| `credentialRewrap.reader.image` | *(empty: `applications.build.image`)* | With `report`, an image with `/bin/sh`, `ls`, `cat`, `basename` and `sleep`, and `tar` for `kubectl cp` |
 | `credentialRewrap.reader.holdSeconds` | `0` | With `report`, keep the pod running this long, so `kubectl cp` can copy the folder out |
 
 The Job is named `<release>-rewrap-<mode>-<jobDir>`. When that is longer than
