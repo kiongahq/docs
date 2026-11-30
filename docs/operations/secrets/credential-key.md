@@ -130,7 +130,9 @@ How it works:
     `progress.log`, `report.md` and `before_after.csv` there. It ends with a
     line such as
     `credential rewrap: 12 records, 12 to convert, counts map[would-convert:12]`.
-    Reports hold formats and counts only, never tokens.
+    Reports hold formats, counts and record IDs (one shortened ID per
+    category in `report.md`, every ID in `before_after.csv`), never tokens or
+    ciphertext.
 
     `jobDir` names the run's folder on the volume, mounted at
     `/var/lib/kionga/credential-rewrap/<jobDir>`: 1 to 32 lowercase letters,

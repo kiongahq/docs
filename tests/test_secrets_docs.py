@@ -294,10 +294,37 @@ def test_documented_rewrap_limits_match_the_protocol_defaults():
     assert f"`{max_bytes}`" in rows["--max-bytes"]
 
 
+def shell_blocks(text):
+    """The bodies of fenced bash/sh/shell/console blocks, fences matched line by
+    line so an indented or other-language block never shifts the pairing."""
+    blocks, body, lang = [], None, None
+    for line in text.splitlines():
+        fence = re.match(r"\s*```(\w*)\s*$", line)
+        if fence and body is None:
+            body, lang = [], fence.group(1)
+        elif fence and re.match(r"\s*```\s*$", line):
+            if lang in ("bash", "sh", "shell", "console"):
+                blocks.append("\n".join(body))
+            body = None
+        elif body is not None:
+            body.append(line.strip())
+    return blocks
+
+
 def test_secret_pages_do_not_recommend_unsafe_snapshot_or_rewrap_execution():
-    text = "\n".join(page.read_text() for page in pages() if "secrets" in page.parts)
-    assert not re.search(r"snapshot.{0,80}(?:through|via).{0,40}docker exec", text, re.I | re.S)
-    assert not re.search(r"(?:^|\n)\s*(?:\d+\.\s+)?(?:Run|Use).{0,120}kubectl exec.{0,120}(?:gateway|rewrap)", text, re.M | re.S)
+    """No command block runs rewrap with kubectl exec in the gateway pod (its
+    files die with the pod) or moves a snapshot through docker or compose exec
+    and the container's /tmp; the prose may only warn against them."""
+    for page in pages():
+        if "secrets" not in page.parts:
+            continue
+        text = page.read_text()
+        commands = "\n".join(shell_blocks(text)).replace("\\\n", " ")
+        for line in commands.splitlines():
+            assert not (re.search(r"\bkubectl\b.*\bexec\b", line) and re.search(r"\brewrap\b", line)), (page, line)
+            assert not (re.search(r"\b(?:docker|compose)\b.*\bexec\b", line)
+                        and re.search(r"raft snapshot (?:save|restore)", line)), (page, line)
+        assert not re.search(r"snapshot.{0,80}(?:through|via).{0,40}docker exec", text, re.I | re.S), page
 
 
 # --------------------------------------------------------------------------

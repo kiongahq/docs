@@ -248,7 +248,7 @@ Files in the job folder:
 | `snapshot.jsonl` | `--apply` | The old ciphertext of every row the run changes, written before the first change. Mode 0600 |
 | `applied.jsonl` | `--apply` | Each change made, which `--restore` reads. Mode 0600 |
 
-Reports and the CSV hold formats and counts, never tokens or ciphertext.
+Reports and the CSV hold formats, counts and record IDs, never tokens or ciphertext.
 
 | Exit status | Meaning |
 | --- | --- |
