@@ -1,6 +1,6 @@
 ---
 icon: material/shield-key-outline
-description: Where each Kionga secret lives in OpenBao on Kubernetes, Compose and a single server, the roles and policies, chart values, bootstrap commands and gateway variables.
+description: Where each Kionga secret lives in OpenBao on Kubernetes, Compose and a single server, the roles and policies, chart values, bootstrap commands, gateway variables and the credential rewrap command.
 ---
 
 # Secrets reference
@@ -13,7 +13,7 @@ commands that control it. For the model, see
 !!! info "Available in a later release"
     The bundled OpenBao, `scripts/openbao-bootstrap.sh` and the chart values on
     this page are not in deploy v0.2.1 or earlier. The gateway key provider
-    variables are not in platform v0.2.2 or earlier.
+    variables and `gateway rewrap` are not in platform v0.2.2 or earlier.
 
 Every layout uses a KV version 2 engine mounted at `kionga/`. A field is named
 after the variable it fills. The layouts on Kubernetes and on Compose differ.
@@ -113,6 +113,32 @@ The transit key `kionga-credential` is a derived `aes256-gcm96` key in the
 | `secretRollout.enabled` | `true` | Annotate each Deployment for Reloader with the Secrets it mounts |
 | `preflight.allowUnreadySecretStore` | `false` | Let an upgrade proceed when the chart's own OpenBao SecretStore is not ready, for an upgrade that repairs it |
 
+### Credential rewrap values
+
+`credentialRewrap` renders a one-off Job that runs `gateway rewrap` with the
+gateway's environment, Secret mounts, service account and network access. See
+[Keep the credential key in OpenBao transit](../operations/secrets/credential-key.md).
+
+| Value | Default | Purpose |
+| --- | --- | --- |
+| `credentialRewrap.enabled` | `false` | Render the Job. Turn it off before an upgrade that changes the gateway: a Job's pod template cannot change |
+| `credentialRewrap.mode` | `dry-run` | `dry-run` reports what would change. `apply` takes the snapshot, then converts. `restore` puts back what the `apply` run in `jobDir` replaced. `report` prints `jobDir`'s listing and `report.md`, with no database or OpenBao credentials |
+| `credentialRewrap.jobDir` | *(empty, required)* | The run's folder on the volume, at `/var/lib/kionga/credential-rewrap/<jobDir>`: 1 to 32 lowercase letters, digits or inner hyphens. `dry-run` and `apply` create it and stop if it exists; `restore` and `report` read it |
+| `credentialRewrap.storage.existingClaim` | *(empty)* | A PersistentVolumeClaim you created. Empty: the chart creates `<release>-credential-rewrap` and keeps it when the feature is off or the release is uninstalled |
+| `credentialRewrap.storage.storageClass` | *(empty: `storageClass`)* | Storage class of the claim the chart creates |
+| `credentialRewrap.storage.size` | `1Gi` | Size of the claim the chart creates |
+| `credentialRewrap.maxRows` | `0` (the command's default, 100000) | With `apply`, passed as `--max-rows`. Raise it only after approving a larger run |
+| `credentialRewrap.maxBytes` | `0` (the command's default, 104857600) | With `apply`, passed as `--max-bytes` |
+| `credentialRewrap.activeDeadlineSeconds` | `0` (no deadline) | Stop the Job after this many seconds. A deadline can stop `apply` part way; `restore` undoes it |
+| `credentialRewrap.reader.image` | *(empty: `applications.build.image`)* | With `report`, an image with `/bin/sh`, `ls`, `cat`, `basename` and `sleep`, and `tar` for `kubectl cp` |
+| `credentialRewrap.reader.holdSeconds` | `0` | With `report`, keep the pod running this long, so `kubectl cp` can copy the folder out |
+
+The Job is named `<release>-rewrap-<mode>-<jobDir>`. When that is longer than
+63 characters, the name ends in a hash instead: find the Job with
+`kubectl get jobs -l kionga.dev/rewrap-job-dir=<jobDir>`. The Job never retries
+(`backoffLimit: 0`). On a live install, `restore` and `report`, and any mode
+with `storage.existingClaim`, check first that the claim exists.
+
 ## Bootstrap commands
 
 `deploy/scripts/openbao-bootstrap.sh COMMAND [options]`. Every command reads
@@ -134,6 +160,8 @@ replaces the CA and certificate. The token comes from
 | `ca` | Write the in-cluster CA certificate to `--ca-out` |
 | `reload-tls` | Make every server reread its certificate, without sealing |
 | `status` | Print each server's `initialized` and `sealed` state |
+| `snapshot` | Stream a Raft snapshot of the active server to `--snapshot-file` on this machine: created with mode 600, never over an existing file, and removed unless it is a gzip archive |
+| `restore` | Replace everything OpenBao holds with `--snapshot-file`, on the active server. Needs `--confirm-restore`, and refuses a file readable by group or others or not a gzip archive |
 
 | Option | Default | Purpose |
 | --- | --- | --- |
@@ -157,6 +185,9 @@ replaces the CA and certificate. The token comes from
 | `--approle-dir DIR` | *(none)* | Where `approle` writes `role-id` and `secret-id` |
 | `--rotate-secret-id` | off | Write a new `secret-id` and destroy the old one |
 | `--tls-dir DIR`, `--tls-name NAME`, `--renew` | *(none)* | Where `tls` writes, extra DNS names, and replacing an existing CA |
+| `--snapshot-file PATH` | *(none)* | The snapshot file on this machine, for `snapshot` and `restore`. It never passes through the server's `/tmp` |
+| `--confirm-restore` | off | Let `restore` replace everything OpenBao holds |
+| `--from-other-cluster` | off | `restore` a snapshot of another OpenBao cluster into a rebuilt one, which afterwards unseals with that cluster's key shares |
 
 `deploy/helm/prerequisites/install.sh` takes `--skip openbao`, `--skip external-secrets`
 and `--skip reloader` to leave out a component, `--openbao-values FILE` for extra
@@ -182,6 +213,49 @@ The chart sets these when `secretStore.openbao.transit.enabled` is on.
 
 `OPENBAO_*`, `BAO_*`, `VAULT_*` and `KIONGA_KEY_PROVIDER` can never be used as
 credential references, even through an allowlist.
+
+## Credential rewrap
+
+`gateway rewrap` re-encrypts stored Hugging Face and GitHub tokens with the
+configured key provider. In the gateway image, which has no shell, the command
+is `/service rewrap`. On Kubernetes, run it through
+[`credentialRewrap`](#credential-rewrap-values).
+
+```text
+gateway rewrap [--apply] [--job-dir DIR] [--max-rows N] [--max-bytes N]
+gateway rewrap --restore DIR/applied.jsonl
+```
+
+| Flag | Default | Purpose |
+| --- | --- | --- |
+| `--apply` | off (dry run) | Write the converted ciphertext. Without it, the command only reports what would change |
+| `--job-dir DIR` | `/tmp/kionga-credential-rewrap-<time>` | The run's folder. It must not exist, and its parent must. In a container, use a mounted, persistent volume: `/tmp` is lost when the container stops, and with it the files a restore needs |
+| `--max-rows N` | `100000` | With `--apply`, refuse when more than `N` records need converting |
+| `--max-bytes N` | `104857600` (100 MB) | With `--apply`, refuse when the snapshot would be larger than `N` bytes |
+| `--restore FILE` | *(none)* | Put back the ciphertext an applied run replaced, from that run's `applied.jsonl`. It reads only that file |
+
+`N` must be a positive whole number: `0` or a negative value is a usage error.
+A refused run writes nothing and prints the exact `--max-rows` and
+`--max-bytes` values to rerun with.
+
+Files in the job folder:
+
+| File | Written by | Holds |
+| --- | --- | --- |
+| `progress.log` | Every run | Progress lines with counts, rate and time left |
+| `report.md` | Every run | The verdict, counts per status, and examples |
+| `before_after.csv` | Every run | One row per record: kind, id, format before and after, status |
+| `snapshot.jsonl` | `--apply` | The old ciphertext of every row the run changes, written before the first change. Mode 0600 |
+| `applied.jsonl` | `--apply` | Each change made, which `--restore` reads. Mode 0600 |
+
+Reports and the CSV hold formats, counts and record IDs, never tokens or ciphertext.
+
+| Exit status | Meaning |
+| --- | --- |
+| `0` | Done |
+| `1` | Error, including a run refused by `--max-rows` or `--max-bytes` |
+| `2` | Usage error, such as an unknown flag or a limit that is not positive |
+| `3` | Incomplete: some records were not converted. `report.md` says why; run it again |
 
 ## Compose and single-server settings
 

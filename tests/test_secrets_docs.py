@@ -23,6 +23,7 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 REPO = Path(__file__).resolve().parent.parent
 DOCS = REPO / "docs"
@@ -205,6 +206,126 @@ def test_gateway_variables_match_the_keyring():
     documented = {code_names(row[0])[0] for row in rows}
     assert variables <= documented
     assert {v for v in documented if v.startswith("OPENBAO_")} <= variables
+
+
+def rewrap_flags(source):
+    """Names registered by gateway's rewrap FlagSet."""
+    return set(re.findall(
+        r'flags\.(?:BoolVar|StringVar|IntVar|Int64Var)\(&cfg\.\w+, "([a-z-]+)"',
+        source,
+    ))
+
+
+def documented_rewrap_flags():
+    rewrap = section(REFERENCE.read_text(), "## Credential rewrap")
+    usage = re.search(r"```text\n(.*?)```", rewrap, re.S)
+    assert usage, "the gateway rewrap usage is missing"
+    usage_flags = set(re.findall(r"--([a-z-]+)", usage.group(1)))
+    rows = table_rows(rewrap)
+    table_flags = {code_names(row[0])[0].split()[0].removeprefix("--") for row in rows
+                   if row and row[0].startswith("`--")}
+    return usage_flags, table_flags
+
+
+def test_documented_rewrap_flags_match_the_gateway_flag_set():
+    defined = rewrap_flags(sibling("platform/go/cmd/gateway/rewrap.go"))
+    usage_flags, table_flags = documented_rewrap_flags()
+    assert usage_flags == defined
+    assert table_flags == defined
+
+
+def credential_rewrap_values():
+    values = yaml.safe_load(sibling("deploy/helm/kionga/values.yaml"))["credentialRewrap"]
+    leaves = {}
+
+    def visit(value, path=()):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                visit(child, (*path, key))
+        else:
+            leaves["credentialRewrap." + ".".join(path)] = value
+
+    visit(values)
+    return leaves
+
+
+def documented_credential_rewrap_values():
+    rows = table_rows(section(REFERENCE.read_text(), "### Credential rewrap values"))
+    documented = {}
+    for row in rows:
+        if len(row) >= 2 and row[0].startswith("`credentialRewrap."):
+            name = code_names(row[0])[0]
+            default = row[1].replace("`", "")
+            if default.startswith("*(empty"):
+                default = ""
+            else:
+                default = default.split(" (", 1)[0]
+            documented[name] = default
+    return documented
+
+
+def test_documented_credential_rewrap_values_match_values_yaml():
+    values = {name: str(value).lower() if isinstance(value, bool) else str(value)
+              for name, value in credential_rewrap_values().items()}
+    documented = documented_credential_rewrap_values()
+    assert documented.keys() == values.keys()
+    assert documented == values
+
+
+def test_snapshot_restore_bootstrap_commands_and_options_exist():
+    source = sibling("deploy/scripts/openbao-bootstrap.sh")
+    assert {"snapshot", "restore"} <= bootstrap_commands(source)
+    options = set(re.findall(r"^    (--[a-z-]+)\)", source, re.M))
+    assert {"--snapshot-file", "--confirm-restore", "--from-other-cluster"} <= options
+    calls = {(command, tuple(flags)) for _, command, flags in documented_bootstrap_calls()}
+    assert ("snapshot", ("--kube-context", "--snapshot-file")) in calls
+    assert ("restore", ("--kube-context", "--snapshot-file", "--confirm-restore")) in calls
+
+
+def test_documented_rewrap_limits_match_the_protocol_defaults():
+    source = sibling("platform/go/internal/credentialrewrap/rewrap.go")
+    rows = {code_names(row[0])[0].split()[0]: row[1] for row in
+            table_rows(section(REFERENCE.read_text(), "## Credential rewrap"))
+            if row and row[0].startswith("`--")}
+    max_rows = int(re.search(r"defaultMaxRows\s+=\s+([0-9_]+)", source).group(1).replace("_", ""))
+    shift = re.search(r"defaultMaxBytes\s+=\s+([0-9_]+)\s*<<\s*([0-9_]+)", source)
+    max_bytes = int(shift.group(1).replace("_", "")) << int(shift.group(2).replace("_", ""))
+    assert f"`{max_rows}`" in rows["--max-rows"]
+    assert f"`{max_bytes}`" in rows["--max-bytes"]
+
+
+def shell_blocks(text):
+    """The bodies of fenced bash/sh/shell/console blocks, fences matched line by
+    line so an indented or other-language block never shifts the pairing."""
+    blocks, body, lang = [], None, None
+    for line in text.splitlines():
+        fence = re.match(r"\s*```(\w*)\s*$", line)
+        if fence and body is None:
+            body, lang = [], fence.group(1)
+        elif fence and re.match(r"\s*```\s*$", line):
+            if lang in ("bash", "sh", "shell", "console"):
+                blocks.append("\n".join(body))
+            body = None
+        elif body is not None:
+            body.append(line.strip())
+    return blocks
+
+
+def test_secret_pages_do_not_recommend_unsafe_snapshot_or_rewrap_execution():
+    """No command block runs rewrap with kubectl exec in the gateway pod (its
+    files die with the pod) or moves a snapshot through docker or compose exec
+    and the container's /tmp; the prose may only warn against them."""
+    secret_pages = [page for page in pages()
+                    if "secrets" in page.parts or page.stem in ("secrets", "secrets-management")]
+    assert REFERENCE in secret_pages
+    for page in secret_pages:
+        text = page.read_text()
+        commands = "\n".join(shell_blocks(text)).replace("\\\n", " ")
+        for line in commands.splitlines():
+            assert not (re.search(r"\bkubectl\b.*\bexec\b", line) and re.search(r"\brewrap\b", line)), (page, line)
+            assert not (re.search(r"\b(?:docker|compose)\b.*\bexec\b", line)
+                        and re.search(r"raft snapshot (?:save|restore)", line)), (page, line)
+        assert not re.search(r"snapshot.{0,80}(?:through|via).{0,40}docker exec", text, re.I | re.S), page
 
 
 # --------------------------------------------------------------------------
