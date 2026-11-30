@@ -7,6 +7,7 @@ from it with `npm ci`, running no install scripts."""
 
 import json
 import re
+import subprocess
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -26,6 +27,9 @@ def test_the_lockfile_is_committed_and_matches_the_manifest():
         assert re.fullmatch(r"\d+\.\d+\.\d+", pinned), f"{name} must be an exact version"
         assert lock["packages"][f"node_modules/{name}"]["version"] == pinned
     assert "package-lock.json" not in (REPO / ".gitignore").read_text()
+    tracked = subprocess.run(["git", "ls-files", "--error-unmatch", "scripts/package-lock.json"],
+                             cwd=REPO, capture_output=True, text=True)
+    assert tracked.returncode == 0, "scripts/package-lock.json must be committed"
 
 
 def test_mermaid_is_past_the_advisories():
