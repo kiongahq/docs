@@ -315,9 +315,10 @@ def test_secret_pages_do_not_recommend_unsafe_snapshot_or_rewrap_execution():
     """No command block runs rewrap with kubectl exec in the gateway pod (its
     files die with the pod) or moves a snapshot through docker or compose exec
     and the container's /tmp; the prose may only warn against them."""
-    for page in pages():
-        if "secrets" not in page.parts:
-            continue
+    secret_pages = [page for page in pages()
+                    if "secrets" in page.parts or page.stem in ("secrets", "secrets-management")]
+    assert REFERENCE in secret_pages
+    for page in secret_pages:
         text = page.read_text()
         commands = "\n".join(shell_blocks(text)).replace("\\\n", " ")
         for line in commands.splitlines():
