@@ -199,8 +199,9 @@ The model expects rows of 12 numeric features.
       -d '{"inputs": [[0.1,-1.2,0.5,2.0,0.3,-0.7,1.1,0.0,-0.4,0.9,-1.5,0.2]]}'
     ```
 
-The response has this shape; the predicted class depends on the model. The
-saved input example has 3 rows, so it returns 3 predictions:
+For the payload above, the response has this shape; the predicted class
+depends on the model. The saved input example has 3 rows, so its response has
+3 predictions:
 
 ```json
 {"predictions": [1]}
