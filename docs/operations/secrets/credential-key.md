@@ -11,14 +11,14 @@ inside OpenBao's transit engine instead, so the gateway asks OpenBao to encrypt
 and decrypt and never holds the key, and how to convert the records stored
 before the switch.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2 and platform v0.2.3"
     The gateway's OpenBao key provider (`KIONGA_KEY_PROVIDER`, the `OPENBAO_*`
     variables and `KIONGA_SIGNING_KEY`) and the `gateway rewrap` command are not
     in platform v0.2.2 or earlier, and neither are its `--job-dir`,
     `--max-rows` and `--max-bytes` flags. The `secretStore.openbao.transit` and
-    `credentialRewrap` chart values are not in deploy v0.2.1 or earlier. Until a
-    platform release includes the key provider, leave
-    `secretStore.openbao.transit.enabled` off.
+    `credentialRewrap` chart values are not in deploy v0.2.1 or earlier. Turn
+    `secretStore.openbao.transit.enabled` on only with gateway images from
+    platform v0.2.3 or later.
 
 Transit is available on Kubernetes only, where the gateway logs in to OpenBao
 with its service account token. On Compose and a single server, the credential

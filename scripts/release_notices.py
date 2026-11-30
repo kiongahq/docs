@@ -35,18 +35,19 @@ def releases(path=ROOT / "releases.json"):
     return out
 
 
-def notices(text):
-    """Yield (line index of the title, body text) for each later-release notice."""
+def notices(text, title=LATER):
+    """Yield (line index of the title, body text) for each notice whose title
+    line is `title`, or matches it when `title` is a compiled pattern."""
     lines = text.split("\n")
     for i, line in enumerate(lines):
-        if line.strip() != LATER:
+        if not (title.fullmatch(line.strip()) if hasattr(title, "fullmatch") else line.strip() == title):
             continue
         indent = len(line) - len(line.lstrip()) + 4
         body = []
+        # The admonition ends at the first non-blank line indented less than
+        # its body; blank lines inside it (before a list) do not end it.
         for following in lines[i + 1:]:
             if not following.strip():
-                if body:
-                    break
                 continue
             if len(following) - len(following.lstrip()) < indent:
                 break
@@ -68,7 +69,22 @@ def added_in(body, known):
     if not first:
         return None
     parts = [f"{NAMES[r]} v{'.'.join(map(str, v))}" for r, v in sorted(first.items())]
-    return "Added in " + " and ".join(parts)
+    return "Added in " + (" and ".join(parts) if len(parts) < 3 else ", ".join(parts[:-1]) + " and " + parts[-1])
+
+
+ADDED = re.compile(r'!!! info "(Added in [^"]+)"')
+
+
+def mismatched(docs=ROOT / "docs", known=None):
+    """Shipped notices whose title is not the one their body implies."""
+    known = known if known is not None else releases()
+    for path in sorted(Path(docs).rglob("*.md")):
+        lines = path.read_text().split("\n")
+        for index, body in notices("\n".join(lines), ADDED):
+            title = ADDED.fullmatch(lines[index].strip()).group(1)
+            expected = added_in(body, known)
+            if expected != title:
+                yield path, index, title, expected
 
 
 def stale(docs=ROOT / "docs", known=None):

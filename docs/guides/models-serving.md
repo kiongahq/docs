@@ -199,11 +199,11 @@ credentials for this.
 | `404 input_example_unavailable` | The model has no saved input example and no signature inputs, the model is a Hugging Face reference, or MLflow has no such model version. |
 | `502 mlflow_unavailable` | MLflow is unreachable, did not answer in time, refused the gateway's credentials or failed to serve a file. The gateway never answers with a derived skeleton in this case. |
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.1 and platform v0.2.2"
     In platform v0.2.1 and earlier, the **Request payload** starts as `{}`.
     **Use example**, the model's own sample and the `input-example` route are
-    not in platform v0.2.1 or earlier. The Compose stack sets `MLFLOW_URL` on
-    the gateway in deploy releases after v0.2.0.
+    not in platform v0.2.1 or earlier. The Compose stack in deploy v0.2.0 or
+    earlier does not set `MLFLOW_URL` on the gateway.
 
 ## Roll back a model
 

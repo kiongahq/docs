@@ -51,3 +51,22 @@ def test_notices_are_read_from_admonitions_only():
 def test_no_notice_is_stale():
     stale = [f"{path.relative_to(REPO)}:{index + 1}: {title}" for path, index, title in release_notices.stale()]
     assert stale == [], "run python scripts/release_notices.py:\n" + "\n".join(stale)
+
+
+def test_three_products_read_naturally():
+    body = "A not in deploy v0.2.0 or earlier, B not in platform v0.2.1 or earlier, C not in SDK v0.3.2 or earlier."
+    known = {**KNOWN, "deploy": [(0, 2, 0), (0, 2, 1), (0, 2, 2)]}
+    assert release_notices.added_in(body, known) == "Added in deploy v0.2.1, platform v0.2.2 and SDK v0.3.3"
+
+
+def test_every_shipped_title_matches_its_body():
+    wrong = [f"{path.relative_to(REPO)}:{index + 1}: title {title!r}, body implies {expected!r}"
+             for path, index, title, expected in release_notices.mismatched()]
+    assert wrong == [], "\n".join(wrong)
+
+
+def test_a_notice_with_a_list_is_read_to_its_end():
+    text = ('!!! info "Available in a later release"\n    Parts:\n\n    - **A.** not in deploy v0.2.0\n'
+            '      or earlier.\n    - **B.** not in platform v0.2.1 or earlier.\n\nAfter: platform v0.2.2 or earlier.\n')
+    [(index, body)] = release_notices.notices(text)
+    assert body.endswith("not in platform v0.2.1 or earlier.") and "After" not in body

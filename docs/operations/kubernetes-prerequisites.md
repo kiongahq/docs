@@ -22,13 +22,13 @@ You need each add-on only for the features you turn on:
 | Pipelines | Nothing extra. Kubernetes runs them as Jobs. |
 | Platform secrets from OpenBao (the default) | OpenBao, External Secrets Operator and Reloader. `deploy/helm/prerequisites/install.sh` installs them; see [Install and bootstrap OpenBao on Kubernetes](secrets/kubernetes.md). Not in deploy v0.2.1 or earlier. |
 
-!!! info "Available in a later release"
-    The chart in deploy v0.2.0 doesn't yet install Kionga's resource definitions
-    for applications, functions and model deployments, set the operator and
-    gateway variables, run the preflight checks described below, or label the
-    namespace that runs builds. A later chart release adds them, together with a
-    script that installs the add-ons at pinned versions. Until then, install the
-    add-ons yourself, apply the resource definitions from the platform
+!!! info "Added in deploy v0.2.1"
+    The chart in deploy v0.2.0 or earlier doesn't install Kionga's resource
+    definitions for applications, functions and model deployments, set the
+    operator and gateway variables, run the preflight checks described below,
+    or label the namespace that runs builds, and that release has no script
+    that installs the add-ons at pinned versions. With those versions, install
+    the add-ons yourself, apply the resource definitions from the platform
     release, and set the variables named on each page.
 
 !!! info "Added in deploy v0.2.2"
@@ -153,12 +153,12 @@ names the first missing item: a Kionga resource definition, the KEDA scaling
 resources, the KServe InferenceService, cert-manager, a missing `ClusterIssuer`,
 or the wildcard TLS Secret.
 
-!!! info "Available in a later release"
-    The preflight arrives with the chart release that adds applications.
-    `helm template` has no cluster to read, so it skips the check unless you
-    ask it to use the API versions you pass with `--api-versions`.
+!!! info "Added in deploy v0.2.1"
+    The preflight is not in deploy v0.2.0 or earlier; with those versions,
+    check by hand, as described in [Verify](#verify).
 
-Until then, check by hand, as described in [Verify](#verify).
+`helm template` has no cluster to read, so it skips the check unless you ask it
+to use the API versions you pass with `--api-versions`.
 
 ## Verify
 

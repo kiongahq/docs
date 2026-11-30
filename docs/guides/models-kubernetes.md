@@ -14,16 +14,16 @@ On Compose, Deploy starts one container per model with the serving manager; see
 [Register, deploy and serve models](models-serving.md). The console, SDK and
 API are the same on both.
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.1 and platform v0.2.2"
     The operator and gateway for model deploys ship in platform v0.2.1. These
-    parts are not in a released version yet:
+    parts came later:
 
-    - **Chart wiring.** The chart in deploy v0.2.0 does not install the model
-      deployment resource definition or set the operator's object store
-      variables. See [Kubernetes prerequisites](../operations/kubernetes-prerequisites.md).
-    - **Canary.** The gateway and the operator are being aligned on the shape of
-      the canary fields. A plain deploy is unaffected by the canary part. Treat
-      the canary sections as the behavior to expect after the change.
+    - **Chart wiring.** The chart in deploy v0.2.0 or earlier does not install
+      the model deployment resource definition or set the operator's object
+      store variables. See [Kubernetes prerequisites](../operations/kubernetes-prerequisites.md).
+    - **Canary.** The canary fields that the gateway and operator share are not
+      in platform v0.2.1 or earlier, so the canary sections need a later
+      platform. A plain deploy works with platform v0.2.1.
 
 ## Before you begin
 

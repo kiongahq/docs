@@ -407,13 +407,13 @@ Agents never scale to zero: `min_replicas` is at least 1. See
 The same `scaling` field works when you deploy a published Agent Designer
 version through the API.
 
-!!! info "Available in a later release"
+!!! info "Added in platform v0.2.2 and SDK v0.3.3"
     Request scaling counts requests that pass through the KEDA interceptor, so
     callers must use the address the operator reports for the agent. The gateway
-    change that does this, and the `scaling` argument of the SDK's
-    `deploy_agent_version`, are not in a released version yet. Until then, an
-    agent scaled on requests may not see its traffic. Choose CPU scaling if you
-    need autoscaling today.
+    change that does this is not in platform v0.2.1 or earlier, and the
+    `scaling` argument of the SDK's `deploy_agent_version` is not in SDK v0.3.2
+    or earlier. With those versions, an agent scaled on requests may not see its
+    traffic, so choose CPU scaling.
 
 ## Release checklist
 

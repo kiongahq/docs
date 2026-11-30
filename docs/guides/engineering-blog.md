@@ -17,13 +17,12 @@ editors work at `/studio`.
 This guide covers writing a post, reviewing and publishing it, setting up the
 editorial team, and configuring media storage.
 
-!!! info "Available in a later release"
-    Blog authoring is becoming an opt-in console feature. In that release, the
-    editorial workspace stays off until an administrator sets
-    `KIONGA_BLOG_AUTHORING_ENABLED` to `true`. The setting defaults to off, so an
-    install that doesn't write posts shows no blog authoring. This setting is not
-    in a released version yet. Until it ships, the editorial workspace works as
-    this guide describes.
+!!! info "Added in platform v0.2.2"
+    Blog authoring is an opt-in console feature: the editorial workspace stays
+    off until an administrator sets `KIONGA_BLOG_AUTHORING_ENABLED` to `true`.
+    The setting defaults to off, so an install that doesn't write posts shows no
+    blog authoring. The setting is not in platform v0.2.1 or earlier, where the
+    editorial workspace is always available.
 
 ## Editorial roles {#roles}
 

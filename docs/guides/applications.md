@@ -15,24 +15,22 @@ Applications need a Kubernetes install. A Compose or single-server install
 answers every applications request with `409 not_configured` and the steps to
 enable it; see [Turn applications on](#enable).
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.1, platform v0.2.2 and SDK v0.3.3"
     The operator and the gateway that run applications ship in platform v0.2.1.
-    These parts are not in a released version yet:
+    These parts came later:
 
-    - **Chart wiring.** The Helm chart in deploy v0.2.0 does not install the
-      application resources or set the operator and gateway variables. Until a
-      later chart release, an administrator applies the resource definitions
-      and sets the variables listed in [Turn applications on](#enable).
+    - **Chart wiring.** The Helm chart in deploy v0.2.0 or earlier does not
+      install the application resources or set the operator and gateway
+      variables. With those versions, an administrator applies the resource
+      definitions and sets the variables listed in [Turn applications on](#enable).
     - **Gateway and operator alignment.** Redeploy, the `internal` visibility,
       sign-in for `sso` applications on their own host and the secret label
-      check are being aligned between the gateway and the operator. The
-      operator will take a redeploy from the resource's `spec.restartedAt`,
-      read the flat `canaryVersion` and `canaryWeight` model fields, report
-      `status.host` and `status.message`, and find pods by the
-      `kionga.dev/application` label. This guide describes the aligned
-      behavior. Where a step needs the fix, it says so.
-    - **Live log following in the CLI.** `kionga apps logs --follow` arrives in a
-      later SDK release. The API already streams logs; see
+      check are not in platform v0.2.1 or earlier. From platform v0.2.2 the
+      operator takes a redeploy from the resource's `spec.restartedAt`, reports
+      `status.host` and `status.message`, and finds pods by the
+      `kionga.dev/application` label.
+    - **Live log following in the CLI.** `kionga apps logs --follow` is not in
+      SDK v0.3.2 or earlier. The API streams logs; see
       [Read logs and events](#logs).
 
 ## Before you begin
@@ -311,12 +309,12 @@ Rules:
 | `public` | Anyone on the internet who can reach the host. Kionga adds no sign-in. |
 | `internal` | Nothing outside the cluster. There is no public host and no URL. Other workloads reach it at its internal address. |
 
-!!! info "Available in a later release"
-    Sign-in on the application's host for `sso` and the `internal` value need the
-    gateway and operator alignment. Until then, an application with `sso` is not
-    published unless the operator has a sign-in upstream, and the API accepts
-    only `public` and `sso`. Use `public` only for software that handles its own
-    access.
+!!! info "Added in platform v0.2.2"
+    Sign-in on the application's host for `sso` and the `internal` value are not
+    in platform v0.2.1 or earlier. In those versions, an application with `sso`
+    is not published unless the operator has a sign-in upstream, and the API
+    accepts only `public` and `sso`. Use `public` only for software that handles
+    its own access.
 
 A `public` application is open to the internet. Treat its image, its
 configuration and its secrets accordingly.
@@ -476,9 +474,9 @@ Redeploy restarts the pods, and rebuilds a Git source from its current ref.
 kionga apps redeploy billing --wait
 ```
 
-!!! info "Available in a later release"
-    The restart and rebuild on redeploy need the gateway and operator
-    alignment. Until then, change a setting, such as an environment variable, to
+!!! info "Added in platform v0.2.2"
+    The restart and rebuild on redeploy are not in platform v0.2.1 or earlier.
+    In those versions, change a setting, such as an environment variable, to
     roll the pods.
 
 ## Delete an application

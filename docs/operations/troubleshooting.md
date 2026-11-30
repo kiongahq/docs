@@ -480,9 +480,9 @@ allowlist; see [Tenant storage on Kubernetes](external-storage.md#tenant-storage
 
 ## Secrets and OpenBao
 
-!!! info "Available in a later release"
+!!! info "Added in deploy v0.2.2 and platform v0.2.3"
     The bundled OpenBao and the messages below are not in deploy v0.2.1 or
-    earlier. Transit messages need a platform release after v0.2.2.
+    earlier. The transit messages are not in platform v0.2.2 or earlier.
 
 ### OpenBao is sealed
 
