@@ -160,8 +160,12 @@ it against your function quota, and records its owner and project.
 !!! note "Kubernetes installs"
     On a Kubernetes install, Kionga runs functions itself, scales them to zero and
     ignores `OPENFAAS_URL`. Kionga runs cron triggers there as CronJobs and
-    refuses Kafka triggers. See [Triggers](functions.md#triggers). Platform
-    v0.2.3 and earlier ignore both on Kubernetes.
+    refuses Kafka triggers. See [Triggers](functions.md#triggers).
+
+    !!! info "Available in a later release"
+        Schedules and refused Kafka triggers on Kubernetes are not in platform
+        v0.2.3 or deploy v0.2.2 or earlier. Those versions ignore both on
+        Kubernetes.
 
 **Operator setup:** set `OPENFAAS_URL`, `OPENFAAS_USER` and `OPENFAAS_PASSWORD`
 on the gateway. Kionga works with a `faasd` gateway on a single server or an

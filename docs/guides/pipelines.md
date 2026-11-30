@@ -23,7 +23,8 @@ policy decision, and the workload that ran each node.
   include them, and an administrator can remove them with a
   [policy](access-control.md).
 - **An engine:** container flows run on Prefect through the bundled pipeline
-  runner; function flows need OpenFaaS (see
+  runner; function flows call Kionga's own functions on Kubernetes (see
+  [Run functions on Kubernetes](functions.md)) and need OpenFaaS on Compose (see
   [Deploy a function](distributed-workspaces.md#deploy-a-function)). If no engine
   is configured, Kionga refuses the run and tells you why.
 - **For the API and CLI:** export `KIONGA_URL`, and either sign in with a

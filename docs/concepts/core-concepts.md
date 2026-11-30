@@ -39,8 +39,9 @@ storage, Redis, Kafka and MLflow. See [How Kionga works](how-it-works.md#where-d
 | **Audit event** | An immutable record of a change: who did what, to which resource, and when. |
 
 !!! info "Available in a later release"
-    Function schedules on Kubernetes are not in platform v0.2.3 or earlier. In
-    those versions, Kubernetes ignores a function's schedule and Kafka settings.
+    Function schedules on Kubernetes are not in platform v0.2.3 or deploy
+    v0.2.2 or earlier. In those versions, Kubernetes ignores a function's
+    schedule and Kafka settings.
 
 ## Connections and health
 
@@ -117,9 +118,9 @@ average latency, and the number of flagged events for fraud detection. See [Real
 
 Kionga manages functions end to end: the registry, quotas, triggers, invocation,
 audit, the console, and their use as pipeline steps. On Kubernetes, Kionga runs
-functions itself and scales them to zero when idle, and nothing runs a function
-on a schedule or from a Kafka topic; see
-[Run functions on Kubernetes](../guides/functions.md). On Compose and
+functions itself and scales them to zero when idle. It runs a function's
+schedules as CronJobs, and nothing calls a function from a Kafka topic; see
+[Triggers](../guides/functions.md#triggers). On Compose and
 single-server installs, functions run on an OpenFaaS gateway (or faasd) that an
 administrator provides and connects with `OPENFAAS_URL`. Until then, the
 **Functions** page shows `Runtime: Not configured`.
