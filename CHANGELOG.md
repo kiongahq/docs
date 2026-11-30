@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.0.2](https://github.com/kiongahq/docs/compare/v2.0.1...v2.0.2) (2026-11-30)
+
+
+### Fixes
+
+* **ci:** lock the diagram check's packages and update mermaid ([#87](https://github.com/kiongahq/docs/issues/87)) ([9d6bba9](https://github.com/kiongahq/docs/commit/9d6bba908849650ff09be462c56b0fa812b5b4d7))
+
+
+### Documentation
+
+* document run owners, sso functions, function schedules and shared sign-in limits ([#91](https://github.com/kiongahq/docs/issues/91)) ([44cdb0b](https://github.com/kiongahq/docs/commit/44cdb0b95ae0dc554badc06278adfe74ee2539dc))
+* name the release that ships each feature ([#89](https://github.com/kiongahq/docs/issues/89)) ([35a5fc0](https://github.com/kiongahq/docs/commit/35a5fc0cba09670f078f2945bff776cde6fd332f))
+* OpenBao secrets management ([#85](https://github.com/kiongahq/docs/issues/85)) ([6d929ef](https://github.com/kiongahq/docs/commit/6d929ef0ade4ddbd43957662ef8ef79bebc37390))
+* **secrets:** rewrap as a chart Job and OpenBao snapshots with the bootstrap script ([#86](https://github.com/kiongahq/docs/issues/86)) ([204beb3](https://github.com/kiongahq/docs/commit/204beb31f526a56f7f55d5e9a720a6520a21c751))
+
+
+### Automation
+
+* **pages:** deploy releases from main, never from the tag ([3d372b9](https://github.com/kiongahq/docs/commit/3d372b9fa748dd0c056abd14d38b4ce08476d81f))
+
+
+### Maintenance
+
+* **deps:** move the site and the diagram check to mermaid 12.4.0 ([#90](https://github.com/kiongahq/docs/issues/90)) ([6da4f60](https://github.com/kiongahq/docs/commit/6da4f60bfebae599db1ade71130ab768bf26dfe8))
+
 ## [2.0.1](https://github.com/kiongahq/docs/compare/v2.0.0...v2.0.1) (2026-11-25)
 
 
