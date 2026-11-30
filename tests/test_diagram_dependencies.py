@@ -47,15 +47,31 @@ def test_ci_and_make_install_from_the_lockfile():
 
 
 MERMAID_MAJOR = 12
-SITE_SCRIPT = re.compile(r"^\s*- (https://\S*mermaid\S*)$", re.M)
+THEME_WRAPPER = "javascripts/mermaid-theme.js"
+
+
+def extra_javascript():
+    """The extra_javascript entries of mkdocs.yml. The file carries !!python/name
+    tags that yaml.safe_load rejects, so read the one top-level list by hand."""
+    text = (REPO / "mkdocs.yml").read_text()
+    block = re.search(r"^extra_javascript:\n((?:[ \t]+.*\n|\n)*)", text, re.M)
+    assert block, "mkdocs.yml has no extra_javascript list"
+    entries = []
+    for line in block.group(1).splitlines():
+        if not line.strip():
+            continue
+        item = re.fullmatch(r"\s+-\s+(?:path:\s*)?(\S+)\s*", line)
+        assert item, f"unexpected extra_javascript line {line!r}"
+        entries.append(item.group(1).strip("'\""))
+    return entries
 
 
 def site_mermaid():
-    """The one Mermaid script the published site loads, from mkdocs.yml."""
-    urls = SITE_SCRIPT.findall((REPO / "mkdocs.yml").read_text())
-    assert len(urls) == 1, f"expected one Mermaid script in extra_javascript, found {urls}"
-    match = re.fullmatch(r"https://unpkg\.com/mermaid@(\d+\.\d+\.\d+)/dist/mermaid\.min\.js", urls[0])
-    assert match, f"{urls[0]} must name an exact mermaid version"
+    """The one Mermaid bundle the published site loads."""
+    scripts = [entry for entry in extra_javascript() if "mermaid" in entry.lower() and entry != THEME_WRAPPER]
+    assert len(scripts) == 1, f"expected one Mermaid script in extra_javascript, found {scripts}"
+    match = re.fullmatch(r"https://unpkg\.com/mermaid@(\d+\.\d+\.\d+)/dist/mermaid\.min\.js", scripts[0])
+    assert match, f"{scripts[0]} must name an exact mermaid version"
     return match.group(1)
 
 
