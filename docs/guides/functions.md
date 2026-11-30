@@ -20,7 +20,8 @@ The API and the commands are the same in both cases, so a client doesn't change.
 | Engine | Kionga, with KEDA for scaling | faasd or an OpenFaaS gateway you provide |
 | Scale to zero | Built in, on by default | Depends on your OpenFaaS setup |
 | Setup | The [cluster prerequisites](../operations/kubernetes-prerequisites.md) | `OPENFAAS_URL`, `OPENFAAS_USER` and `OPENFAAS_PASSWORD` |
-| Cron and Kafka triggers | Not available. The settings are recorded, and nothing acts on them. | OpenFaaS connectors |
+| Schedule (cron) triggers | CronJobs that Kionga creates for the function | The faasd `cron-connector`, when you install it |
+| Topic (Kafka) triggers | Refused with `422 unsupported_trigger` | The faasd `kafka-connector`, when you install it |
 | Asynchronous calls | Run in the gateway, with no queue | OpenFaaS queue |
 
 !!! info "Added in deploy v0.2.1 and platform v0.2.2"
@@ -87,7 +88,7 @@ The API and the commands are the same in both cases, so a client doesn't change.
     | `cpu`, `memory` | `100m`, `256Mi` | Per pod, as Kubernetes quantities. Request and limit are equal. The SDK's own defaults are `500m` and `512Mi`. |
     | `replicas` | `min` 0, `max` 5 | `max` is 1 to 100. |
     | `scaling` | `requests`, target 100 | `requests` counts concurrent calls per pod. `cpu` scales on utilization and needs `min` of 1 or more. |
-    | `visibility` | `internal` | `internal`, `sso` or `public`. `internal` gives the function no host. |
+    | `visibility` | `internal` | `internal`, `sso` or `public`. `internal` gives the function no host. See [Visibility and host](#visibility). |
     | `run_as_user` | The image's own user | Optional. A numeric user ID from 1 to 2147483647 for an image that runs as root or names its user. `0` is refused with `400 invalid_request`. |
     | `labels` | none | Labels recorded on the function, as a map. |
 
@@ -110,6 +111,47 @@ A function has no public host by default. Callers reach it through the gateway,
 which also checks who may call it. The same health, restart and rolling-update
 rules as for [applications](applications.md) apply. See
 [Self-healing and autoscaling](../concepts/self-healing-and-autoscaling.md).
+
+## Visibility and host {#visibility}
+
+A function has no host of its own by default. With `sso` or `public`, Kionga on
+Kubernetes serves it at `<name>.<base domain>`, the same host family as
+[applications](applications.md#visibility), with `KIONGA_APPLICATIONS_BASE_DOMAIN`
+as the base domain.
+
+| Value | Who can reach the host |
+| --- | --- |
+| `internal` (default) | No host. Callers use `POST /api/v1/functions/<name>/invoke` through the gateway. |
+| `sso` | People who sign in to Kionga and may use the function: the `functions` service and access to its project, the same rule as for the API. The sign-in works as for an [`sso` application](applications.md#application-sign-in), through `<console>/functions/<name>/sso`. |
+| `public` | Anyone who can reach the host. Kionga adds no sign-in. |
+
+Rules on Kubernetes:
+
+- Applications and functions share one name space, whatever the visibility.
+  Deploying a function with an application's name returns `409 conflict`, and
+  so does creating or updating an application that has a function's name. A
+  name that an application and a function both had before this rule is served
+  as neither: its `sso` host and both console sign-in routes answer `409` until
+  you delete one of them.
+- An `sso` or `public` function's name follows the
+  [application name rules](applications.md#settings): it starts with a letter,
+  isn't a name or prefix the platform reserves (such as `api`, `console` or
+  `kionga-`), and its host isn't the console's host. Otherwise the deploy
+  returns `400 invalid_request`. An `internal` function keeps the wider
+  function name rules.
+- Suspending or revoking a person's access takes effect on their next request.
+  If the gateway can't read their access profile, it denies the request.
+- If the gateway can't read the function or the application behind a host, it
+  answers `503`. If it can't check whether a name is free, the deploy returns
+  `503 unavailable`.
+
+Compose and single-server installs have no host per workload. Callers reach a
+faasd function through the gateway's invoke route, whatever its `visibility`.
+
+!!! info "Available in a later release"
+    Serving `sso` functions on their host is not in platform v0.2.3 or
+    earlier. In those versions, an `sso` function's host answers `404`, and an
+    application and a function can share a name.
 
 ## Invoke a function
 
@@ -157,29 +199,69 @@ zero after the idle period.
 To keep a function warm, set `min_replicas` (`replicas.min` in the API) to 1.
 A function that must answer instantly needs a minimum of 1.
 
-## What isn't available on Kubernetes
+## Triggers {#triggers}
 
-- **Cron and Kafka triggers.** These came from OpenFaaS connectors, which the
-  Kubernetes runtime doesn't use. Nothing on Kubernetes runs a function on a
-  schedule or calls it for each message on a topic. Schedule a call from a
-  [pipeline](pipelines.md#schedule-a-flow), or run a [real-time consumer](realtime.md).
-- **OpenFaaS settings.** `OPENFAAS_URL` and the OpenFaaS connection don't affect
-  functions on Kubernetes.
-
-The console's **Deploy function** form shows the same **Trigger** list on every
-install: `http`, `async`, `cron` and `kafka`. The choice is saved with the
-function as the annotations `io.kionga.invocation`, `schedule` and `topic`, and
-the **Trigger** column shows it. This table says what each choice does:
+The console's **Deploy function** form lists the triggers `http`, `async`,
+`cron` and `kafka`. `GET /api/v1/functions` reports the ones this install runs
+in `triggers`, and the form disables the others with the reason, for example
+`Kafka triggers are not available on Kubernetes: nothing consumes topics
+there.` The choice is saved with the function as the annotations
+`io.kionga.invocation`, `schedule` and `topic`, and the **Trigger** column shows
+it.
 
 | **Trigger** | Kubernetes | Compose and single server |
 | --- | --- | --- |
 | `http` | Calls go through the gateway. | Calls go through the gateway. |
 | `async` | The function runs like any other. The console's invoke dialog sends an asynchronous call, and its button reads **Queue invocation**. | The same, and the call goes to the OpenFaaS queue. |
-| `cron` | Recorded only. The function never runs on the schedule. | The OpenFaaS cron connector runs it, when you have installed the connector. |
-| `kafka` | Recorded only. No message on the topic calls the function. | The OpenFaaS Kafka connector calls it, when you have installed the connector. |
+| `cron` | Kionga calls the function on its schedule with a Kubernetes CronJob. | faasd receives the annotations, and its `cron-connector` calls the function when you have installed the connector. |
+| `kafka` | Refused with `422 unsupported_trigger`. Nothing on Kubernetes consumes a topic. | faasd receives the annotations, and its `kafka-connector` calls the function when you have installed the connector. |
 
-On Kubernetes, a function with the `cron` or `kafka` trigger still deploys and
-reads `ready`, so check the install mode before you rely on a trigger.
+### Run a function on a schedule {#schedule}
+
+Set the `schedule` annotation to a cron expression with five fields, such as
+`*/15 * * * *`. Separate several expressions with `;`, up to 10. Set `topic` to
+`cron-function`, which the faasd `cron-connector` needs and the console sets for
+the `cron` trigger. On Kubernetes:
+
+- Expressions run in UTC.
+- Kionga keeps one CronJob for each expression, named
+  `<function>-cron-<index>` and owned by the function. Removing an expression,
+  or the function, removes its CronJob.
+- Each run sends one empty `POST /` with the header `X-Kionga-Trigger:
+  schedule`, by the same route as a gateway call, so a function scaled to zero
+  wakes.
+- A run never overlaps the previous run of the same expression, and a failed
+  call is never retried. The call may take 2 minutes, cold start included, and
+  the run 180 seconds. Any answer other than 2xx fails the run.
+- A slot missed by more than 300 seconds, for example while the cluster was
+  down, is skipped and never replayed.
+- Kubernetes keeps the last 3 succeeded and the last 3 failed runs as Jobs. The
+  pod log of each run records the status, size and duration of the answer.
+
+A deploy with an invalid expression, more than 10 expressions, `cron-function`
+without a schedule, or any other topic returns `422 unsupported_trigger`, and
+nothing is created.
+
+When a schedule can't run, the function's `message` includes `schedule not
+running:` and the problem, and the `Scheduled` condition of its `KiongaFunction`
+resource is `False` with the reason `TriggerImageNotConfigured`,
+`InvalidSchedule` or `InvalidName`. The Helm chart sets
+`KIONGA_FUNCTION_TRIGGER_IMAGE` on the operator and gives it access to
+CronJobs. To call a function for each message on a topic on Kubernetes, run a
+[real-time consumer](realtime.md) that invokes it.
+
+!!! info "Available in a later release"
+    Schedules on Kubernetes, the `triggers` field and the `422
+    unsupported_trigger` answer are not in platform v0.2.3 or deploy v0.2.2 or
+    earlier. In those versions, Kubernetes records the `schedule` and `topic`
+    annotations and nothing acts on them: schedule a call from a
+    [pipeline](pipelines.md#schedule-a-flow) instead.
+
+## What isn't available on Kubernetes
+
+- **Topic (Kafka) triggers.** See [Triggers](#triggers).
+- **OpenFaaS settings.** `OPENFAAS_URL` and the OpenFaaS connection don't affect
+  functions on Kubernetes.
 
 ## Verify
 
@@ -205,6 +287,9 @@ reads `ready`, so check the install mode before you rely on a trigger.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `409 conflict`, `a function named <name> belongs to another project` | A function name is global, and another project already uses it. | Choose a different name. |
+| `409 conflict`, `an application named <name> exists; functions and applications cannot share a name` | Functions and applications share one name space for hosts. | Choose a different name. |
+| `503 unavailable`, `could not check whether the name <name> is free; try again` | The gateway couldn't check that no application has the name. | Try again. |
+| An `sso` host answers `409` with `An application and a function share this name, so neither is served. Rename one of them.` | An application and a function had the same name before Kionga refused it. | Delete one of them, and deploy it again under another name if you still need it. |
 | `400 invalid_request`, `cpu scaling keeps at least one replica: set replicas.min to 1 or more` | You set `cpu` scaling with a minimum of 0. | Set `min_replicas` to 1 or more, or use `requests` scaling. |
 | `400 invalid_request`, `function names on Kubernetes are at most 45 characters` | The name is longer than 45 characters. | Shorten the name. |
 | `502 invoke_failed` with `function <name> is not deployed` | No function resource has that name in the cluster. | Deploy the function, or check the name with `kionga-cli function list`. |
@@ -213,7 +298,8 @@ reads `ready`, so check the install mode before you rely on a trigger.
 | Status `failed` | The operator reported a failure for the function. | Read the status `message` in the function list and fix the cause it names. |
 | Status `failed`, and the message says that the image runs as root or names its user | Function pods never run as root, and Kubernetes can't verify a named user. | Deploy again with `run_as_user` set to a numeric non-root user ID, or rebuild the image with a numeric non-root `USER`. |
 | `400 invalid_request`, `run_as_user cannot be 0: workloads never run as root; use a non-root user id such as 1000` | You sent `run_as_user` as `0`. | Send a user ID from 1 to 2147483647, or leave the field out. |
-| A function with a `cron` or `kafka` trigger never runs by itself | On Kubernetes, nothing acts on the trigger settings. | Schedule the call from a [pipeline](pipelines.md#schedule-a-flow), or run a [real-time consumer](realtime.md). |
+| `422 unsupported_trigger` | On Kubernetes, the deploy names a topic other than `cron-function`, a schedule that isn't a valid five-field cron expression, more than 10 schedules, or `cron-function` without a schedule. | Use the `cron` trigger with valid expressions, or run a [real-time consumer](realtime.md) for topics. See [Triggers](#triggers). |
+| A function with a schedule never runs by itself on Kubernetes, and its `message` includes `schedule not running:` | The `Scheduled` condition of the `KiongaFunction` names the reason: `TriggerImageNotConfigured` (the operator has no `KIONGA_FUNCTION_TRIGGER_IMAGE`), `InvalidSchedule` or `InvalidName`. | Upgrade the Helm chart, which sets the image and the CronJob access, or fix the schedule. Check the CronJobs with `kubectl get cronjobs` in the workload namespace. |
 | `503 kubernetes_unavailable` | The gateway cannot reach the Kubernetes API with its in-cluster service account. | Check the gateway's service account and the cluster's API access; see the [cluster prerequisites](../operations/kubernetes-prerequisites.md). |
 
 ## Related pages
@@ -221,4 +307,4 @@ reads `ready`, so check the install mode before you rely on a trigger.
 - [Deploy applications](applications.md).
 - [Self-healing and autoscaling](../concepts/self-healing-and-autoscaling.md).
 - [Git, functions and distributed workspaces](distributed-workspaces.md#deploy-a-function) for Compose installs.
-- [Define and run pipelines](pipelines.md#schedule-a-flow) to schedule calls.
+- [Define and run pipelines](pipelines.md#schedule-a-flow) to schedule a flow of several steps.

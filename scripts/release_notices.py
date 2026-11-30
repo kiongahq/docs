@@ -18,9 +18,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LATER = '!!! info "Available in a later release"'
-PRODUCTS = {"platform": "platform", "deploy": "deploy", "chart": "deploy", "sdk": "sdk-python"}
-NAMES = {"platform": "platform", "deploy": "deploy", "sdk-python": "SDK"}
-VERSIONED = re.compile(r"\b(platform|deploy|chart|SDK)\s+v(\d+)\.(\d+)\.(\d+)\s+(?:or|and)\s+earlier", re.I)
+PRODUCTS = {"platform": "platform", "deploy": "deploy", "chart": "deploy", "sdk": "sdk-python",
+            "pipeline-runner": "pipeline-runner"}
+NAMES = {"platform": "platform", "deploy": "deploy", "sdk-python": "SDK", "pipeline-runner": "pipeline-runner"}
+VERSIONED = re.compile(r"\b(platform|deploy|chart|SDK|pipeline-runner)\s+v(\d+)\.(\d+)\.(\d+)\s+(?:or|and)\s+earlier", re.I)
 OPEN_ENDED = re.compile(r"not in a released version|until then|until (?:a|it) |a later (?:platform |chart )?release"
                         r"|releases? after v|need the gateway and operator|come after", re.I)
 

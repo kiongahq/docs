@@ -167,7 +167,12 @@ Local sign-in is throttled per account: after 5 failed attempts, each further
 attempt waits twice as long as the previous one (1 s, 2 s, 4 s, up to 60 s), and
 the sign-in page shows "Too many failed attempts for this account. Wait a minute
 and try again." Failures are forgotten after 15 minutes or on a successful
-sign-in.
+sign-in. With PostgreSQL, the gateway counts failures in the database, so the
+limit holds across all replicas; see [Configuration](configuration.md#rbac).
+
+!!! info "Available in a later release"
+    In platform v0.2.3 and earlier, each gateway replica counts failures in
+    its own memory.
 
 Workspaces need a browser identity and the matching service. API keys and the
 internal service token cannot open them.

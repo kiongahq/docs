@@ -319,6 +319,11 @@ Rules:
 A `public` application is open to the internet. Treat its image, its
 configuration and its secrets accordingly.
 
+Functions with `sso` or `public` visibility get hosts in the same family, so an
+application and a function can't share a name: creating an application with a
+function's name returns `409 conflict`. See
+[Visibility and host](functions.md#visibility) for functions.
+
 ### Sign-in for single sign-on applications {#application-sign-in}
 
 When someone opens an `sso` application without an application session, the
@@ -332,6 +337,10 @@ A sign-in link works once. A second use of the same link, on any gateway
 replica, gets `401` with the message `Sign-in link expired, already used or
 invalid. Open the application again.` An expired or altered link gets the same
 answer. Opening the application again starts a new sign-in.
+
+An `sso` [function](functions.md#visibility) on Kubernetes signs people in the
+same way, through `<console>/functions/<name>/sso`, with the `functions` service
+in place of the `applications` service.
 
 The gateway records each used link in its own store. With PostgreSQL, every
 gateway replica shares that record, so no extra service or setting is needed. If
@@ -517,7 +526,7 @@ The operator reads these variables:
 | `KIONGA_APPLICATIONS_BASE_DOMAIN` | The base domain. Without it the operator serves no host. |
 | `KIONGA_APPLICATIONS_TLS_SECRET` | The wildcard certificate Secret in the workload namespace. Without it, URLs use `http://`. |
 | `KIONGA_INGRESS_CLASS` | The `ingressClassName` for application Ingresses. |
-| `KIONGA_SSO_UPSTREAM` | The gateway's `host:port`, for `sso` applications. Without it, `sso` applications are not published. |
+| `KIONGA_SSO_UPSTREAM` | The gateway's `host:port`, for `sso` applications and functions. Without it, they are not published. |
 | `KIONGA_KEDA_INTERCEPTOR_URL` | Gateway only. The KEDA HTTP interceptor address that functions use. |
 | `KIONGA_KEDA_HTTP_INTERCEPTOR` | Operator only. The interceptor `host:port`. Defaults to `keda-add-ons-http-interceptor-proxy.keda.svc.cluster.local:8080`. |
 | `KIONGA_BUILD_REGISTRY` | The registry prefix source builds push to, such as `registry.example.com/kionga`. Empty turns source builds off. |
@@ -578,7 +587,8 @@ These come back when you deploy or change an application.
 | --- | --- |
 | `409 not_configured` | The install runs on Compose, or the base domain is not set. The reply lists the steps. |
 | `422 validation_error` | The reply lists each invalid field. For example, `image` and `source` together, a reserved name, or a CPU scale with `min` 0. |
-| `409 conflict` | An application with that name exists, or a Kubernetes resource of that name belongs to another project. |
+| `409 conflict` | An application or a function with that name exists, or a Kubernetes resource of that name belongs to another project. |
+| `503 unavailable`, `could not check whether the name <name> is free; try again` | The gateway couldn't read its store or the cluster to check that no function has the name. Try again. |
 
 ### Status values the CLI and API report
 

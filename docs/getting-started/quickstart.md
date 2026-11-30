@@ -97,7 +97,14 @@ project. To compare templates, see [Project templates](../guides/project-templat
 ## Step 3: Train a model with a pipeline
 
 The built-in training pipeline validates a dataset, trains a scikit-learn model,
-evaluates it, and registers it in your project as `churn-classifier`.
+evaluates it, and registers it in your project as `churn-classifier`. It logs
+the model with its signature and an input example of 3 rows of synthetic
+features, which the model's **Test** dialog offers in step 5.
+
+!!! info "Available in a later release"
+    The signature and the input example are not in pipeline-runner v0.2.0 or
+    earlier. With that release, the **Test** dialog has no sample for
+    `churn-classifier`; enter the payload from step 5.
 
 === "Console"
 
@@ -176,8 +183,9 @@ The model expects rows of 12 numeric features.
 
 === "Console"
 
-    Click **Test** in the model's row. Enter the JSON below as the **Request
-    payload**, replacing any text in the field, and click **Predict**.
+    Click **Test** in the model's row. Click **Use example** to fill the
+    **Request payload** with the model's saved input example, or enter the
+    JSON below, replacing any text in the field. Then click **Predict**.
 
     ```json
     {"inputs": [[0.1,-1.2,0.5,2.0,0.3,-0.7,1.1,0.0,-0.4,0.9,-1.5,0.2]]}
@@ -191,7 +199,8 @@ The model expects rows of 12 numeric features.
       -d '{"inputs": [[0.1,-1.2,0.5,2.0,0.3,-0.7,1.1,0.0,-0.4,0.9,-1.5,0.2]]}'
     ```
 
-The response has this shape; the predicted class depends on the model:
+The response has this shape; the predicted class depends on the model. The
+saved input example has 3 rows, so it returns 3 predictions:
 
 ```json
 {"predictions": [1]}

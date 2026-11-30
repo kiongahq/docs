@@ -220,6 +220,11 @@ passes run parameters through unchecked, with a preflight warning.
       owner's email address, and everyone else sees the owner's subject. An
       owner without an email address on their access profile shows as the
       subject.
+    - Runs started with earlier releases can store the owner's email
+      address. Their owner shows as described above when Kionga can match it
+      to an access profile. If it can't, an administrator or operator sees
+      the stored email address and everyone else sees `Unknown`. See
+      [`owner_label`](../reference/api.md#pipelines-and-logs).
     - The `trigger` fact and the **Trigger** column of **Run history** use the
       same labels: `Manual`, `Schedule`, `API`, `Event` or `Retry`.
     - A run that has no recorded owner or trigger shows `Unknown`.
@@ -229,6 +234,12 @@ passes run parameters through unchecked, with a preflight warning.
         nor a trigger, and the **Trigger** column shows the stored value, for
         example `manual`. The API's `owner_label` field, which carries the
         email address or subject described here, is not in those versions.
+
+    !!! info "Available in a later release"
+        Storing the owner's subject and showing older owners as described
+        above are not in platform v0.2.3 or earlier. In those versions, a run
+        started from the console or the API stores the owner's email address,
+        and everyone who can open the run sees it.
 2. Select a node, or select **Inspect node** in its row, to see its timing,
    attempt, dependencies, and its logs and events under **Node logs**. You can
    filter by severity and source, search, load earlier lines, and follow the live
