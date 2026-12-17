@@ -109,9 +109,9 @@ its endpoint. Deployment also requires a `passed` quality gate.
 
     === "Console"
 
-        Open **Models**, click **Deploy** in the version's row, review the
-        replacement warning and confirm. On older consoles, leave the
-        canary weight at `0`.
+        Open **Models** and click **Deploy** in the version's row.
+        Leave any canary weight at `0`. Check for a same-name server
+        before confirming, even if the console shows no warning.
 
     === "SDK"
 
@@ -134,9 +134,13 @@ its endpoint. Deployment also requires a `passed` quality gate.
    the deployment, the status becomes `failed` and the request returns `502`
    with the reason.
 
-Check the top-level `canary_split` field in `GET /api/v1/models`. Only
-`true` indicates support. If the field is absent, verify the runtime
-before planning a rollout. The gateway records `canary_weight` (0 to 100). The bundled serving path
+!!! info "Development preview of canary detection"
+    Platform v0.2.6 does not report `canary_split`. Confirm the runtime
+    with your operator if this field is absent. On gateways that expose
+    the top-level field in `GET /api/v1/models`, only `true` indicates
+    split support. Check deployment health separately.
+
+The gateway records `canary_weight` (0 to 100). The bundled serving path
 runs one container per model name and does not split traffic between versions.
 On Kubernetes, a canary does split traffic; see
 [Deploy and canary models on Kubernetes](models-kubernetes.md#send-a-share-of-traffic-to-a-canary).
@@ -244,10 +248,16 @@ A version that was never promoted has no previous stage, and rollback returns
 ## Avoid training-serving skew
 
 
-A model trained with one library version can fail to load under another. The
-default serving image matches the [Jupyter workbench](workbench.md) pins
-(`scikit-learn==1.7.0`, `mlflow==3.18.0`), so scikit-learn models trained there
-serve as they are.
+A model trained with one library version can fail to load under another.
+Deploy v0.2.3, pipeline-runner v0.2.0 and workspace v0.1.2 pin
+`mlflow==3.17.2` and `scikit-learn==1.7.0`. Check the versions in the
+images you run, including the [Jupyter workbench](workbench.md).
+
+!!! warning "Development preview of MLflow 3.18.0"
+    The coordinated update uses `mlflow==3.18.0` and `scikit-learn==1.7.0`.
+    Keep the runner, tracking server, serving image and workbench aligned.
+    A moving `edge` tag can change one component before the others.
+    Verify the complete set in isolation before using it for training.
 
 For `xgboost`, PyTorch and other frameworks, register a `serving_image` with each
 version:

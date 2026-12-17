@@ -86,6 +86,13 @@ You see the console's **Overview** page.
 
 ## Step 4: Verify your first prediction
 
+!!! info "Source builds and released versions"
+    A fresh workspace clones the default branches. An existing workspace
+    keeps its checkouts. A merge does not update an installed stack.
+    Check each component revision and rebuild changed images together.
+    For a versioned installation, use the [published artifacts](../operations/updates.md#choose-a-release)
+    for that installation.
+
 Use a fresh, isolated Compose stack. Sign in as a local administrator with
 visibility into all projects. Check the gateway address printed at startup
 before sending credentials. From the workspace directory, check service
@@ -108,17 +115,22 @@ reach `http://storage-proxy:8084` from its own network. Check
 `STORAGE_PROXY_URL` there. A refused connection alone does not identify
 which service or setting needs attention.
 
+For deploy v0.2.3 or pipeline-runner v0.2.0, follow the
+[manual quickstart](quickstart.md) in the fresh stack.
+
 !!! warning "Use a dedicated test stack"
     The first-model check creates and keeps a project, a training run, a model
     version and an endpoint. Bundled serving shares names across projects.
     The check stops if it sees an active `churn-classifier` deployment.
     It cannot detect a hidden project, an orphaned server or a concurrent deployment.
 
-Check the README for your deployment revision. If it lists the
-`preflight` and `first-model` targets, follow the
-[automated first-model procedure](https://github.com/kiongahq/deploy/blob/281fc85f101ee3fe1c5088afc0891e20393b813b/README.md#verify-the-first-model-on-compose)
-with Python 3.11. Run the read-only preflight before submitting work.
-Otherwise follow the [manual quickstart](quickstart.md) in the fresh stack.
+!!! info "Development preview of automated verification"
+    The [automated first-model procedure](https://github.com/kiongahq/deploy/blob/31134cb42c122fe6f39f6d07fb05a7a55e035650/README.md#verify-the-first-model-on-compose)
+    needs a deployment checkout with both `preflight` and `first-model`,
+    Python 3.11 and a runner that logs the registered model ID.
+    Confirm that the runner, tracking server, serving image and workbench
+    [use matching versions](../guides/models-serving.md#avoid-training-serving-skew).
+    Run the read-only preflight before submitting work.
 
 Keep the new project, run, Prefect and model IDs. Verify the four completed
 steps, runner output, model version and accuracy, endpoint host and one

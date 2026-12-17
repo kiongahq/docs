@@ -179,20 +179,36 @@ verify each engine's own authentication and tenancy.
 
 ### Check the Kubernetes pipeline boundary
 
-Before enabling the Kubernetes pipeline executor or upgrading a cluster
-that uses it, check the chart's namespace requirements. Prepare a dedicated
-namespace with the `pod-security.kubernetes.io/enforce=restricted` label,
-a resource quota and no unrelated Secrets or privileged service accounts.
-The gateway can create Jobs there. Review its effective permissions,
-including any grants outside the chart. Check that Job pods run without
-an automatically mounted API token.
+!!! warning "Check network access before upgrading"
+    The deploy v0.2.3 chart does not install the pipeline isolation policy.
+    The [development chart](https://github.com/kiongahq/deploy/blob/37bac1b1ed8d3c3f5b43b105ec33ed8be78426b7/ARCHITECTURE.md#running-pipeline-jobs-on-kubernetes)
+    adds it when both `pipelineExecutor.kubernetes` and `networkPolicy.enabled`
+    are true. The policy starts managed Job pods offline and can also affect
+    running pods. It grants no ingress, egress or DNS access. Existing allow
+    policies still apply. The control plane's `externalEgress` setting does
+    not grant Job pods access.
 
-With the chart's default-deny Job policies, allow only required destinations
-and ports, including DNS if needed. Verify that your network plugin enforces
-the rules. Test a Job against an approved dependency, another project's pod
-and the Kubernetes API. Only the first request should succeed. Project
-labels alone cannot authenticate a workload. Use separate trust domains
-for mutually untrusted tenants.
+Before enabling the Kubernetes pipeline executor or upgrading a cluster
+that uses it, prepare a dedicated namespace. Set the
+`pod-security.kubernetes.io/enforce=restricted` label and a resource quota.
+Keep unrelated Secrets and privileged service accounts out. With preflight
+enabled, live Helm checks the namespace and label. Verify the quota
+yourself. Offline rendering cannot check the cluster.
+
+The gateway monitors Jobs through the Kubernetes API. A self-contained
+Job can run offline. For a Job that needs the network, prepare separate
+policies in its namespace before upgrading. Allow the cluster resolver
+on UDP and TCP port 53 if needed. Allow only required destinations and
+ports for services such as MLflow, object storage and package mirrors.
+Check ingress at each destination too.
+
+Verify that your network plugin enforces these policies. In staging,
+test an offline Job, DNS resolution and access to approved services.
+Confirm that a Job cannot reach another project's pod or the Kubernetes
+API. Check the gateway's effective permissions and verify that Job pods
+have no automatically mounted API token. Project labels alone cannot
+authenticate a workload. Use separate trust domains for mutually
+untrusted tenants.
 
 ## Backups and recovery
 
@@ -212,9 +228,9 @@ for mutually untrusted tenants.
   encrypted credentials, artifacts, workspace files and job reconciliation,
   measure the recovery time and keep the evidence.
 
-For deployment revisions that include the
-[synthetic PostgreSQL drill](https://github.com/kiongahq/deploy/blob/c0231057eaa66986e6954e4dd4a9fda22c2b6000/ARCHITECTURE.md#postgresql-restore-evidence),
-follow the procedure for that revision. Install the deployment test
+Deploy v0.2.3 lacks the
+[synthetic PostgreSQL drill](https://github.com/kiongahq/deploy/blob/37bac1b1ed8d3c3f5b43b105ec33ed8be78426b7/ARCHITECTURE.md#postgresql-restore-evidence).
+If your checkout includes the drill, follow its instructions. Install the deployment test
 dependencies and PostgreSQL server tools. Run as an ordinary user with a
 sibling platform checkout. Verify that all three recovery tests passed.
 A skipped test provides no restore evidence.

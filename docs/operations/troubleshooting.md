@@ -159,8 +159,8 @@ docker compose -f deploy/compose.yaml up -d mlflow
 
 **Cause.** Usually training-serving skew: the model was trained with different
 library versions than the serving image. The trainer, the serving image and
-the workbench must pin the same versions (`mlflow==3.18.0`,
-`scikit-learn==1.7.0`).
+the workbench must use [matching MLflow and scikit-learn versions](../guides/models-serving.md#avoid-training-serving-skew).
+Check the actual image digests against your release.
 
 **Fix.** Check the logs:
 

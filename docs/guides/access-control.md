@@ -195,9 +195,12 @@ matches any new actions that the gateway supports.
 
 ### Limit individual resource actions
 
-Check `GET /api/v1/iam/catalog` on the installed gateway before creating
-policies. Older gateways that omit these actions enforce only their existing
-role, service and assignment checks on these routes.
+!!! warning "Development preview of resource policies"
+    Platform v0.2.6 lacks the actions below. On that version, use existing
+    role, service and assignment controls. Before using any example in this
+    section, check that `GET /api/v1/iam/catalog` on the installed gateway
+    lists each required action. If an action is missing, do not rely on
+    a policy for that action to restrict access.
 
 | Actions | Resource pattern | Scope |
 | --- | --- | --- |

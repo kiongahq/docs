@@ -144,12 +144,18 @@ run dialog and read **Node logs** to see the error.
 
 Keep the run ID returned by this submission. The standalone development
 gateway can show a successful sample named `run-demo` without executing any
-work. A sample cannot verify training. Filter logs by the new run ID and
-look for the runner's fitted estimator under `train-model`, accuracy and AUC
-under `evaluate`, and the version and `model_id` under `register-model`.
-Match the project and model ID in the registry. Older runners can report
-step transitions only. If output is missing, check log access, runner
-connectivity to the gateway and the runner version before diagnosing the run.
+work. A sample cannot verify training. Filter logs by the new run ID.
+With pipeline-runner v0.2.0 you may see only step transitions. In the
+fresh project, find the new version in **Models**, compare its metrics and
+artifact with MLflow and copy its ID. Stop if you cannot identify the
+version created by your run.
+
+!!! info "Development preview of training logs"
+    Runners with detailed step output report the fitted estimator under
+    `train-model`, accuracy and AUC under `evaluate`, and the version and
+    `model_id` under `register-model`. Match the ID to your registry entry.
+    Log delivery is best effort. Check the runner version, log permissions
+    and gateway connectivity if output is missing.
 
 ## Step 4: Deploy the model
 
@@ -162,13 +168,13 @@ connectivity to the gateway and the runner version before diagnosing the run.
     1. Open **Models** and find the `churn-classifier` row for your project in
        the **Registry** table. Its **Quality gate** shows `passed`.
     2. Click **Promote** to move it to the `production` stage.
-    3. Click **Deploy**, review the replacement warning and confirm. If your
-       console shows a canary weight, leave it at `0`.
+    3. Click **Deploy**. Leave any canary weight at `0`. Check for a
+       same-name server even if the console shows no warning, then confirm.
 
 === "SDK"
 
     ```python
-    model_id = "<model-id-from-register-model>"
+    model_id = "<model-id-from-registry>"
     model = next(m for m in client.list_models()
                  if m.id == model_id and m.project_id == project.id)
     client.promote_model(model.id, stage="production")
