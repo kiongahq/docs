@@ -212,13 +212,12 @@ for mutually untrusted tenants.
   encrypted credentials, artifacts, workspace files and job reconciliation,
   measure the recovery time and keep the evidence.
 
-For a synthetic PostgreSQL drill, install the deployment test dependencies
-and PostgreSQL server tools and run this command as an ordinary user from
-the deploy checkout with a sibling platform checkout.
-
-```bash
-KIONGA_REQUIRE_POSTGRES_DRILL=1 python3 -m pytest -q tests/test_postgres_recovery.py
-```
+For deployment revisions that include the
+[synthetic PostgreSQL drill](https://github.com/kiongahq/deploy/blob/c0231057eaa66986e6954e4dd4a9fda22c2b6000/ARCHITECTURE.md#postgresql-restore-evidence),
+follow the procedure for that revision. Install the deployment test
+dependencies and PostgreSQL server tools. Run as an ordinary user with a
+sibling platform checkout. Verify that all three recovery tests passed.
+A skipped test provides no restore evidence.
 
 The drill starts an isolated database, dumps two tenants with a shared
 resource ID and restores into a fresh database. It checks both positive
