@@ -180,7 +180,7 @@ credentials are set. For the full scaffold workflow, see
 
 ## Train a model and serve it
 
-The workbench pins `scikit-learn==1.7.0` and `mlflow==3.17.2`, the same versions
+The workbench pins `scikit-learn==1.7.0` and `mlflow==3.18.0`, the same versions
 as the default serving image, so a model you train here loads in a live
 endpoint.
 
