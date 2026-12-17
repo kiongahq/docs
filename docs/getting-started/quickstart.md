@@ -142,21 +142,35 @@ The run moves through `validate-data`, `train-model`, `evaluate`, and
 also in MLflow at <http://localhost:15000>. If a step fails, select its node in the
 run dialog and read **Node logs** to see the error.
 
+Keep the run ID returned by this submission. The standalone development
+gateway can show a successful sample named `run-demo` without executing any
+work. A sample cannot verify training. Filter logs by the new run ID and
+look for the runner's fitted estimator under `train-model`, accuracy and AUC
+under `evaluate`, and the version and `model_id` under `register-model`.
+Match the project and model ID in the registry. Older runners can report
+step transitions only. If output is missing, check log access, runner
+connectivity to the gateway and the runner version before diagnosing the run.
+
 ## Step 4: Deploy the model
+
+!!! warning "Check the model name"
+    On Compose, deploying replaces any running server with the same name,
+    including one from another project. Use a dedicated test stack.
 
 === "Console"
 
     1. Open **Models** and find the `churn-classifier` row for your project in
        the **Registry** table. Its **Quality gate** shows `passed`.
     2. Click **Promote** to move it to the `production` stage.
-    3. Click **Deploy**, leave **Canary weight (%)** at `0`, and click **Deploy**
-       in the dialog.
+    3. Click **Deploy**, review the replacement warning and confirm. If your
+       console shows a canary weight, leave it at `0`.
 
 === "SDK"
 
     ```python
+    model_id = "<model-id-from-register-model>"
     model = next(m for m in client.list_models()
-                 if m.name == "churn-classifier" and m.project_id == project.id)
+                 if m.id == model_id and m.project_id == project.id)
     client.promote_model(model.id, stage="production")
     model = client.deploy_model(model.id)
     print(model.deployment_status, model.endpoint_url)

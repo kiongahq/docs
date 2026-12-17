@@ -94,10 +94,18 @@ gateway refuses to start unless:
 
 ### What the agent runtime requires in production
 
-With `KIONGA_ENVIRONMENT=production`, the agent runtime requires the gateway's
-bearer token on `/invoke` and `/stream`, and refuses to start unless
-`KIONGA_INTERNAL_TOKEN` is set to at least 16 characters. Give every agent
-runtime the same `KIONGA_INTERNAL_TOKEN` as the gateway.
+The agent runtime reads its invocation secret from `KIONGA_INTERNAL_TOKEN`.
+Production authentication requires at least 16 characters. On Kubernetes,
+the operator creates a separate invocation Secret per managed agent. The
+gateway reads that Secret to invoke the runtime. Check that the workload
+has rolled out with its own Secret. Never copy the gateway service token
+into a tenant workload.
+
+Compose is for a trusted single operator. The bundled configuration shares
+credentials and the pipeline runner and serving manager control the host
+container engine. The gateway setting for the shared agent runtime is
+`KIONGA_AGENT_RUNTIME_TOKEN`. A separate invocation secret alone cannot
+isolate tenants on that host.
 
 ## Security boundaries
 
@@ -105,9 +113,10 @@ runtime the same `KIONGA_INTERNAL_TOKEN` as the gateway.
   and environment. Mounted files do not protect against a compromised
   process. Never put secrets in ConfigMaps, Helm values, deployment JSON,
   traces or CI logs.
-- **Internal token.** `KIONGA_INTERNAL_TOKEN` is one shared credential for
-  platform services, not a per-workload identity. Rotate it across every
-  consumer at once.
+- **Internal token.** Some platform services still share a credential.
+  Inventory the gateway, feature gateway, storage proxy and other consumers
+  before a coordinated rotation. Separate Kubernetes service accounts do
+  not scope a shared bearer credential to one project.
 - **Credential encryption key.** `KIONGA_CREDENTIAL_KEY` encrypts users' stored
   personal credentials, and by default the gateway holds it in memory. Losing
   or replacing it means restoring from backup or having users reconnect their
@@ -168,6 +177,23 @@ redundant databases, storage and engines. The single-server deployment has no
 gateway failover. Use private connectivity and TLS to external services, and
 verify each engine's own authentication and tenancy.
 
+### Check the Kubernetes pipeline boundary
+
+Before enabling the Kubernetes pipeline executor or upgrading a cluster
+that uses it, check the chart's namespace requirements. Prepare a dedicated
+namespace with the `pod-security.kubernetes.io/enforce=restricted` label,
+a resource quota and no unrelated Secrets or privileged service accounts.
+The gateway can create Jobs there. Review its effective permissions,
+including any grants outside the chart. Check that Job pods run without
+an automatically mounted API token.
+
+With the chart's default-deny Job policies, allow only required destinations
+and ports, including DNS if needed. Verify that your network plugin enforces
+the rules. Test a Job against an approved dependency, another project's pod
+and the Kubernetes API. Only the first request should succeed. Project
+labels alone cannot authenticate a workload. Use separate trust domains
+for mutually untrusted tenants.
+
 ## Backups and recovery
 
 - Define a recovery point objective and recovery time objective you can
@@ -185,6 +211,26 @@ verify each engine's own authentication and tenancy.
 - Restore into a separate environment regularly. Check identity configuration,
   encrypted credentials, artifacts, workspace files and job reconciliation,
   measure the recovery time and keep the evidence.
+
+For a synthetic PostgreSQL drill, install the deployment test dependencies
+and PostgreSQL server tools and run this command as an ordinary user from
+the deploy checkout with a sibling platform checkout.
+
+```bash
+KIONGA_REQUIRE_POSTGRES_DRILL=1 python3 -m pytest -q tests/test_postgres_recovery.py
+```
+
+The drill starts an isolated database, dumps two tenants with a shared
+resource ID and restores into a fresh database. It checks both positive
+and denied operations under a restricted role. This covers row isolation
+with the supplied tenant setting. It cannot validate the identity that
+selects the tenant, your own backups or your recovery objectives.
+
+For staging, record backup time, restore start and the first successful
+authenticated prediction from a restored artifact. Check the last recovered
+write against the expected recovery point. Compare object digests, verify
+access from two tenant accounts and confirm decryption works before
+allowing jobs to resume. Keep the source environment untouched.
 
 Helm rollback does not restore database schemas, object data, external secret
 versions or custom resource definitions.
@@ -329,7 +375,7 @@ messages. Read the log of the service that exits.
 | `KIONGA_CONFIG_FILE must be a JSON object of string values` | A value in the file is not a string | Quote every value, including `true`, `false` and numbers |
 | `set only one of <NAME> and <NAME>_FILE` or `<NAME>_FILE is empty` | Both forms are set, or the file has no content | Keep one form, and write the value into the file |
 | `file exceeds 64 KiB` | A configuration or secret file is larger than the limit | Shrink the file |
-| `KIONGA_RUNTIME_AUTH=required needs KIONGA_INTERNAL_TOKEN of at least 16 characters` | An agent runtime runs in production without the gateway's token | Give it the same `KIONGA_INTERNAL_TOKEN` as the gateway |
+| `KIONGA_RUNTIME_AUTH=required needs KIONGA_INTERNAL_TOKEN of at least 16 characters` | The invocation secret is missing or too short | Check the runtime's own Secret and the gateway's access to it |
 | Startup log line `secret reference refused, record will not authenticate until migrated` | A saved record names a variable outside its scope | See [Migrate a stored reference](#migrate-a-stored-reference) |
 
 ## Related pages

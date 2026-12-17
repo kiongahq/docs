@@ -99,12 +99,19 @@ Promotion moves a version to `staging`, `production` or `archived`. Promoting to
 Deploying starts an `mlflow models serve` container for the version and records
 its endpoint. Deployment also requires a `passed` quality gate.
 
+!!! warning "One server per name on Compose"
+    The bundled manager stops the previous server before starting the new
+    one. This can interrupt traffic, even if startup fails. Names are shared
+    across projects on the same engine. Check for an existing deployment
+    and use unique names. A partial weight still replaces the whole server.
+
 1. Deploy the version:
 
     === "Console"
 
-        Open **Models**, click **Deploy** in the version's row, leave **Canary
-        weight (%)** at `0` in the deploy dialog, and click **Deploy**.
+        Open **Models**, click **Deploy** in the version's row, review the
+        replacement warning and confirm. On older consoles, leave the
+        canary weight at `0`.
 
     === "SDK"
 
@@ -127,7 +134,9 @@ its endpoint. Deployment also requires a `passed` quality gate.
    the deployment, the status becomes `failed` and the request returns `502`
    with the reason.
 
-`canary_weight` (0 to 100) is recorded on the model. The bundled serving path
+Check the top-level `canary_split` field in `GET /api/v1/models`. Only
+`true` indicates support. If the field is absent, verify the runtime
+before planning a rollout. The gateway records `canary_weight` (0 to 100). The bundled serving path
 runs one container per model name and does not split traffic between versions.
 On Kubernetes, a canary does split traffic; see
 [Deploy and canary models on Kubernetes](models-kubernetes.md#send-a-share-of-traffic-to-a-canary).

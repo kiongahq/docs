@@ -84,7 +84,46 @@ password `kionga-local`, or with one of the single sign-on test accounts describ
 
 You see the console's **Overview** page.
 
-## Step 4: Check the whole platform
+## Step 4: Verify your first prediction
+
+Use a fresh, isolated Compose stack. Sign in as a local administrator with
+visibility into all projects. Check the gateway address printed at startup
+before sending credentials. From the workspace directory, run the read-only
+checks first with curl and Python 3.11 installed.
+
+```bash
+make -C deploy preflight
+```
+
+Check that the gateway can list `kionga-models` and that Prefect, MLflow and
+the serving manager respond. For a storage error, run `make -C deploy local-status`
+and check the object store, bucket initialization and storage proxy. A gateway
+running on its own defaults to `http://localhost:8084`. In Compose it should
+reach `http://storage-proxy:8084` from its own network. Check
+`STORAGE_PROXY_URL` there. A refused connection alone does not identify
+which service or setting needs attention.
+
+!!! warning "Use a dedicated test stack"
+    The next command creates and keeps a project, a training run, a model
+    version and an endpoint. Bundled serving shares names across projects.
+    The check stops if it sees an active `churn-classifier` deployment.
+    It cannot detect a hidden project, an orphaned server or a concurrent deployment.
+
+```bash
+make -C deploy first-model
+```
+
+Keep the new project, run, Prefect and model IDs. Verify the four completed
+steps, runner output, model version and accuracy, endpoint host and one
+binary prediction. The strict check requires a runner that reports the
+gateway model ID. If your checkout lacks these targets or logs, use matching
+deploy and runner revisions and rebuild the test stack. See the
+[quickstart](quickstart.md) for the manual steps.
+
+## Optional full smoke test
+
+Use a separate fresh stack for the full test. It also creates a model
+and uses the same server name.
 
 ```bash
 ./deploy/scripts/demo-smoke.sh
