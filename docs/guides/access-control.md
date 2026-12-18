@@ -193,6 +193,19 @@ scoped per principal at evaluation time.
 Review wildcard denies before you upgrade. An existing `*` action also
 matches any new actions that the gateway supports.
 
+!!! info "Development preview of the upgrade check"
+    Gateways built from the current platform source include
+    `kionga-cli iam upgrade-check`. Platform v0.2.6 does not. Run it with
+    `KIONGA_URL` and an administrator `KIONGA_TOKEN` against the
+    installation you plan to upgrade. It reads policies and attachments
+    through the admin API, which v0.2.6 also serves. It lists each deny
+    statement that will match a model, agent, function, storage or catalog
+    action, and each `feature:Read` denial, which now also hides features
+    from catalog discovery. Exit code 3 means a statement needs a decision.
+    To check a saved `GET /api/v1/admin/iam/policies` response, pass its
+    file path. Confirm the result for real accounts with the effective
+    policy view after the upgrade.
+
 ### Limit individual resource actions
 
 !!! warning "Development preview of resource policies"
@@ -239,7 +252,12 @@ item in another project can return HTTP 404. Read, deploy and invoke actions
 are independent. Deny each action you want to block.
 
 Function invocation denials also apply to signed-in function hosts,
-function pipeline submissions, retries and scheduled runs. For Kubernetes
+function pipeline submissions, retries and scheduled runs. In the same
+development preview, function pipelines run only functions their own
+project owns, and every attempt checks that again. A flow that calls an
+unmanaged function or a function registered in another project fails
+preflight until the function is deployed in the flow's project. Storage
+Explorer accepts only valid S3 bucket names. For Kubernetes
 predictions, both the requested version and the version chosen by the router
 must allow prediction. A denied target can therefore reject some requests
 during a rollout. A training runner registers models under its own service
