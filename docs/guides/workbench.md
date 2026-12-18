@@ -180,9 +180,9 @@ credentials are set. For the full scaffold workflow, see
 
 ## Train a model and serve it
 
-The workbench pins `scikit-learn==1.7.0` and `mlflow==3.17.2`, the same versions
-as the default serving image, so a model you train here loads in a live
-endpoint.
+Workspace v0.1.2 pins `scikit-learn==1.7.0` and `mlflow==3.17.2`.
+Before training, [compare the workbench and serving versions](models-serving.md#avoid-training-serving-skew),
+especially if you use development images.
 
 1. Train a model and log it to MLflow:
 

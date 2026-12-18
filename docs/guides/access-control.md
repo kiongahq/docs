@@ -190,8 +190,83 @@ scoped per principal at evaluation time.
 | `policy:Attach` | Attach or detach a policy | attachments |
 | `user:Manage` | Provision, change, suspend or revoke users; set local passwords; review access requests | `/api/v1/admin/users/*`, access request review |
 
-Models, agents, functions, storage and the catalog are governed by the coarse
-gate plus project assignment; they have no policy actions yet.
+Review wildcard denies before you upgrade. An existing `*` action also
+matches any new actions that the gateway supports.
+
+!!! info "Development preview of the upgrade check"
+    Gateways built from the current platform source include
+    `kionga-cli iam upgrade-check`. Platform v0.2.6 does not. Run it with
+    `KIONGA_URL` and an administrator `KIONGA_TOKEN` against the
+    installation you plan to upgrade. It reads policies and attachments
+    through the admin API, which v0.2.6 also serves. It lists each deny
+    statement that will match a model, agent, function, storage or catalog
+    action, and each `feature:Read` denial, which now also hides features
+    from catalog discovery. Exit code 3 means a statement needs a decision.
+    To check a saved `GET /api/v1/admin/iam/policies` response, pass its
+    file path. Confirm the result for real accounts with the effective
+    policy view after the upgrade.
+
+### Limit individual resource actions
+
+!!! warning "Development preview of resource policies"
+    Platform v0.2.6 lacks the actions below. On that version, use existing
+    role, service and assignment controls. Before using any example in this
+    section, check that `GET /api/v1/iam/catalog` on the installed gateway
+    lists each required action. If an action is missing, do not rely on
+    a policy for that action to restrict access.
+
+| Actions | Resource pattern | Scope |
+| --- | --- | --- |
+| `model:Read`, `model:Promote`, `model:Deploy`, `model:Predict` | `kionga:project/<project>/model/<id>` | Registry and examples, stage, deployment and rollback, inference |
+| `model:Register` | `kionga:project/<project>/model/*` | Register or import a new version |
+| `agent:Read`, `agent:Traffic`, `agent:Invoke` | `kionga:project/<project>/agent/<id>` | Deployed agents, operational data, traffic and invocation |
+| `agent:Deploy` | `kionga:project/<project>/agent/*` | Create a deployed agent |
+| `function:Read`, `function:Deploy`, `function:Invoke`, `function:Delete` | `kionga:project/<project>/function/<name>` | List, create or replace, invoke and remove functions |
+| `storage:List`, `storage:Read` | `kionga:storage/bucket/<bucket>` | Discover buckets and keys, or read content in the explorer and registered storage browser |
+| `catalog:Read` | `kionga:catalog/<kind>/<name>` | Discover a model, agent, tool or feature by name across projects |
+
+These actions extend the role baselines above. Engineers keep write access,
+viewers keep read access, and users need the corresponding service.
+Existing service, ownership, project and bucket checks remain in force.
+For new models and agents, use the literal wildcard resource because the ID
+does not exist yet. Bucket rules match that name across connections.
+Catalog discovery has its own action. An explicit read denial on a model,
+agent or feature also hides it from discovery.
+
+For example, attach the following statement to prevent deployments and
+predictions for one version while keeping it visible in the registry.
+
+```json
+{
+  "sid": "HoldVersion",
+  "effect": "deny",
+  "actions": ["model:Deploy", "model:Predict"],
+  "resources": ["kionga:project/prj-churn/model/mdl-123"]
+}
+```
+
+Simulate both the target version and an adjacent version. Test again with
+the intended account. A read denial filters lists, while a denied action
+on an assigned item returns HTTP 403 with the deciding statement. A hidden
+item in another project can return HTTP 404. Read, deploy and invoke actions
+are independent. Deny each action you want to block.
+
+Function invocation denials also apply to signed-in function hosts,
+function pipeline submissions, retries and scheduled runs. In the same
+development preview, function pipelines run only functions their own
+project owns, and every attempt checks that again. A flow that calls a
+function outside the registry or one registered in another project fails
+preflight until the function is deployed in the flow's project. Storage
+Explorer accepts only valid S3 bucket names. For Kubernetes
+predictions, both the requested version and the version chosen by the router
+must allow prediction. A denied target can therefore reject some requests
+during a rollout. A training runner registers models under its own service
+identity. Restrict who can submit the flow in addition to registry writes.
+
+These checks apply at the gateway. They do not secure direct access to
+a serving container, a public function host or an object store. Agent
+designs, teams and administrative storage settings have separate checks.
+Keep internal endpoints private and test any independent execution paths.
 
 !!! info "Added in platform v0.2.2"
     Editing a connection, which `infra:Provision` also governs, is not in

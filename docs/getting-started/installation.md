@@ -84,7 +84,64 @@ password `kionga-local`, or with one of the single sign-on test accounts describ
 
 You see the console's **Overview** page.
 
-## Step 4: Check the whole platform
+## Step 4: Verify your first prediction
+
+!!! info "Source builds and released versions"
+    A fresh workspace clones the default branches. An existing workspace
+    keeps its checkouts. A merge does not update an installed stack.
+    Check each component revision and rebuild changed images together.
+    For a versioned installation, use the [published artifacts](../operations/updates.md#choose-a-release)
+    for that installation.
+
+Use a fresh, isolated Compose stack. Sign in as a local administrator with
+visibility into all projects. Check the gateway address printed at startup
+before sending credentials. From the workspace directory, check service
+status and probe the local endpoints. Adjust the example ports to match
+the ones printed at startup.
+
+```bash
+make -C deploy local-status
+curl -fsS http://127.0.0.1:8080/api/v1/health
+curl -fsS http://127.0.0.1:4200/api/health
+curl -fsS http://127.0.0.1:15000/health
+curl -fsS http://127.0.0.1:8085/healthz
+```
+
+The probes check the gateway, Prefect, MLflow and serving manager in order.
+In **Storage**, check that you can see `kionga-models`. For a storage error,
+check the object store, bucket initialization and storage proxy. A gateway
+running on its own defaults to `http://localhost:8084`. In Compose it should
+reach `http://storage-proxy:8084` from its own network. Check
+`STORAGE_PROXY_URL` there. A refused connection alone does not identify
+which service or setting needs attention.
+
+For deploy v0.2.3 or pipeline-runner v0.2.0, follow the
+[manual quickstart](quickstart.md) in the fresh stack.
+
+!!! warning "Use a dedicated test stack"
+    The first-model check creates and keeps a project, a training run, a model
+    version and an endpoint. Bundled serving shares names across projects.
+    The check stops if it sees an active `churn-classifier` deployment.
+    It cannot detect a hidden project, an orphaned server or a concurrent deployment.
+
+!!! info "Development preview of automated verification"
+    The [automated first-model procedure](https://github.com/kiongahq/deploy/blob/31134cb42c122fe6f39f6d07fb05a7a55e035650/README.md#verify-the-first-model-on-compose)
+    needs a deployment checkout with both `preflight` and `first-model`,
+    Python 3.11 and a runner that logs the registered model ID.
+    Confirm that the runner, tracking server, serving image and workbench
+    [use matching versions](../guides/models-serving.md#avoid-training-serving-skew).
+    Run the read-only preflight before submitting work.
+
+Keep the new project, run, Prefect and model IDs. Verify the four completed
+steps, runner output, model version and accuracy, endpoint host and one
+binary prediction. The strict check requires a runner that reports the
+gateway model ID. If your runner only reports step status, upgrade to
+matching deploy and runner revisions before relying on that evidence.
+
+## Optional full smoke test
+
+Use a separate fresh stack for the full test. It also creates a model
+and uses the same server name.
 
 ```bash
 ./deploy/scripts/demo-smoke.sh
