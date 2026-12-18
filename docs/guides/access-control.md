@@ -194,8 +194,10 @@ Review wildcard denies before you upgrade. An existing `*` action also
 matches any new actions that the gateway supports.
 
 !!! info "Development preview of the upgrade check"
-    Gateways built from the current platform source include
-    `kionga-cli iam upgrade-check`. Platform v0.2.6 does not. Run it with
+    `kionga-cli iam upgrade-check` is not in any tagged platform release,
+    and gateway images do not contain it. Build it from a platform checkout
+    with
+    `cd go && go build -o kionga-cli ./cmd/cli`, then run it with
     `KIONGA_URL` and an administrator `KIONGA_TOKEN` against the
     installation you plan to upgrade. It reads policies and attachments
     through the admin API, which v0.2.6 also serves. It lists each deny
@@ -256,8 +258,13 @@ function pipeline submissions, retries and scheduled runs. In the same
 development preview, function pipelines run only functions their own
 project owns, and every attempt checks that again. A flow that calls a
 function outside the registry or one registered in another project fails
-preflight until the function is deployed in the flow's project. Storage
-Explorer accepts only valid S3 bucket names. For Kubernetes
+preflight. Deploy a missing function in the flow's project. Function names
+are global, so if another project already owns the name, a deploy returns
+HTTP 409; update the flow to call a function of its own. The same preview
+limits Storage Explorer to valid S3 bucket names. v0.2.6 also browses
+buckets with uppercase letters or underscores, or names shorter than three
+characters; those still appear in the bucket list after the change but
+cannot be browsed. For Kubernetes
 predictions, both the requested version and the version chosen by the router
 must allow prediction. A denied target can therefore reject some requests
 during a rollout. A training runner registers models under its own service
