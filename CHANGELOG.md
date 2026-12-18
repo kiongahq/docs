@@ -1,5 +1,40 @@
 # Changelog
 
+## [2.0.2](https://github.com/kiongahq/docs/compare/v2.0.1...v2.0.2) (2026-12-18)
+
+
+### Fixes
+
+* **ci:** lock the diagram check's packages and update mermaid ([#87](https://github.com/kiongahq/docs/issues/87)) ([9d6bba9](https://github.com/kiongahq/docs/commit/9d6bba908849650ff09be462c56b0fa812b5b4d7))
+
+
+### Documentation
+
+* **access-control:** correct upgrade check source and taken-name advice ([e8261f3](https://github.com/kiongahq/docs/commit/e8261f36fbd9ade820bb11deadf8841414c35d7c))
+* **access-control:** describe the upgrade check source and legacy bucket names exactly ([da3b646](https://github.com/kiongahq/docs/commit/da3b6462c938e4ceffcbd04df1bac461c24c07aa))
+* **access-control:** say where the upgrade check comes from and how to fix a taken name ([b18b005](https://github.com/kiongahq/docs/commit/b18b005ed4c8c4cb6121ac140b6f4f28a4d2e6ad))
+* **access:** add the policy upgrade check and pipeline ownership notes ([111bc8e](https://github.com/kiongahq/docs/commit/111bc8ee89e90cd6538431f58dc991d8760c386e))
+* **access:** avoid an unknown word in the pipeline ownership note ([692543c](https://github.com/kiongahq/docs/commit/692543ce42072bb1950194381f363f7bf28eb6cf))
+* distinguish released workflows from development previews ([1572889](https://github.com/kiongahq/docs/commit/15728894fd9f6d1fe7598454cc6043a02a6d238d))
+* document run owners, sso functions, function schedules and shared sign-in limits ([#91](https://github.com/kiongahq/docs/issues/91)) ([44cdb0b](https://github.com/kiongahq/docs/commit/44cdb0b95ae0dc554badc06278adfe74ee2539dc))
+* **installation:** distinguish current probes from versioned deployment checks ([dc398e4](https://github.com/kiongahq/docs/commit/dc398e4dba92573259f19064668e4551f0c23f11))
+* **models:** align training, notebook and serving examples on MLflow 3.18.0 ([24af589](https://github.com/kiongahq/docs/commit/24af589f1ef40074c4cf5c4db21b3e145179d6b0))
+* name the release that ships each feature ([#89](https://github.com/kiongahq/docs/issues/89)) ([35a5fc0](https://github.com/kiongahq/docs/commit/35a5fc0cba09670f078f2945bff776cde6fd332f))
+* **onboarding:** verify predictions and explain workload boundaries ([6bbf304](https://github.com/kiongahq/docs/commit/6bbf304a501ab5c5fb29dd901fdac9a6ee32ea40))
+* **onboarding:** verify the first prediction and detail access and recovery boundaries ([fbadd98](https://github.com/kiongahq/docs/commit/fbadd985180beab50cbc8ca7f0f3800a1bc2bf55))
+* OpenBao secrets management ([#85](https://github.com/kiongahq/docs/issues/85)) ([6d929ef](https://github.com/kiongahq/docs/commit/6d929ef0ade4ddbd43957662ef8ef79bebc37390))
+* **secrets:** rewrap as a chart Job and OpenBao snapshots with the bootstrap script ([#86](https://github.com/kiongahq/docs/issues/86)) ([204beb3](https://github.com/kiongahq/docs/commit/204beb31f526a56f7f55d5e9a720a6520a21c751))
+
+
+### Automation
+
+* **pages:** deploy releases from main, never from the tag ([3d372b9](https://github.com/kiongahq/docs/commit/3d372b9fa748dd0c056abd14d38b4ce08476d81f))
+
+
+### Maintenance
+
+* **deps:** move the site and the diagram check to mermaid 12.4.0 ([#90](https://github.com/kiongahq/docs/issues/90)) ([6da4f60](https://github.com/kiongahq/docs/commit/6da4f60bfebae599db1ade71130ab768bf26dfe8))
+
 ## [2.0.1](https://github.com/kiongahq/docs/compare/v2.0.0...v2.0.1) (2026-11-25)
 
 
