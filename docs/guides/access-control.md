@@ -254,8 +254,8 @@ are independent. Deny each action you want to block.
 Function invocation denials also apply to signed-in function hosts,
 function pipeline submissions, retries and scheduled runs. In the same
 development preview, function pipelines run only functions their own
-project owns, and every attempt checks that again. A flow that calls an
-unmanaged function or a function registered in another project fails
+project owns, and every attempt checks that again. A flow that calls a
+function outside the registry or one registered in another project fails
 preflight until the function is deployed in the flow's project. Storage
 Explorer accepts only valid S3 bucket names. For Kubernetes
 predictions, both the requested version and the version chosen by the router
